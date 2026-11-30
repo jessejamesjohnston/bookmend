@@ -1,0 +1,66 @@
+# Changelog
+
+All notable changes to Bookmend are recorded here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
+`versionName`. Builds made before 0.1.0 were private tests and were not published.
+
+## [0.1.0] - 2026-11-29
+
+The first public release.
+
+### Added
+
+- Make a USB recovery drive for a Chromebook or Googlebook from Google's official images, on an
+  Android phone, tablet or Googlebook, with no other computer.
+- Find a Chromebook by the code its recovery screen shows, in the Chromebook step or the model
+  list's search, or browse every model in Google's three public catalogs by manufacturer.
+- Only USB storage is offered. Each drive shows its size (read at once where Android already
+  allows it, and for a lone drive after one request that its card explains), a drive too small
+  for the image is stopped before anything downloads, and erasing takes a deliberate hold, by
+  touch or by holding Space or Enter. With TalkBack, Switch Access, Voice Access or another
+  setting that changes how touch works, a button and a dialog that names the drive take the
+  hold's place.
+- The download is checked against the checksum Google publishes (a version published without
+  one can't be chosen), and every byte written is read back from the drive and compared. A
+  dropped connection resumes from the byte where it stopped.
+- "Use an image file" writes a recovery image you already have, raw or zipped. The file must be
+  shaped like a recovery image (a GPT disk image, or a zip whose first `.bin` is one, of at least
+  1 GB); it is checked when picked and again before the first sector is written. A raw image
+  must give exactly the bytes its file reports: one that ends early or runs long stops the write
+  with the drive possibly partly written, and a file that reports no size is described as such.
+  A file that can't be read is said to be the file's problem, not the drive's.
+- The write screen shows what is happening, how far it has got and the time left, and stopping a
+  write asks first. Once a download is under way, or a picked file is opening, a stop ends the
+  write at once, even if the network or a cloud provider has stalled, and then erases the drive.
+  A stop while a download is still making its first connection waits until that attempt gives
+  up. If the erase can't finish, the screen says why, what the drive may hold, and offers the
+  erase where it can help. A stop asked for as writing finishes is answered on the check: the
+  drive is complete, so nothing is erased. Progress continues in a notification, promoted to a
+  Live Update on Android 16 and newer. Before Android asks for the notification permission, the
+  app says why.
+- The finished screen shows the recovery steps for the device, with the right keys for a
+  Chromebook or a Googlebook.
+- Erase a USB drive on its own, from the overflow menu.
+- Continue On (Android 17) hands the model choice to another device; it is off while a drive is
+  being written.
+- Layouts for phones, tablets and laptop windows, with the first screen fitting without
+  scrolling; a visible focus ring, Escape to go back and Ctrl+comma for Settings; light and dark
+  in the app's own navy and coral; reduced motion respected.
+- Settings, About: the version, Merriment Labs, Source code, Privacy, Open-source notices,
+  License, updates, Help and Contact. Selecting the updates row, Check for updates, asks
+  GitHub's releases now; its switch (off by default) checks weekly, with a quiet notification
+  when a newer version is out. The answer appears in a message at the bottom, with View release
+  for a newer version; Bookmend never installs anything itself. The notices list is generated from the build.
+- Catalog entries that point anywhere but `https://dl.google.com` are refused, and so is a
+  redirect to any other host.
+- Wording across the app follows one style, checked by a unit test that fails the build on a
+  break.
+- Fast USB drives that the system ran in USB Attached SCSI mode (an SSD's bridge, for example)
+  are reset at their port when you select them, so they answer at once and can be written too.
+  The reset is made only on the drive you selected, never on plug-in, and the drive is checked
+  again before anything is written. A
+  drive that still doesn't answer says so, and suggests a plain USB flash drive.
+- A drive's size that couldn't be read says so, and selecting it reads again. The erase sheet
+  opens only for a drive whose size was read.
+
+[0.1.0]: https://github.com/jessejamesjohnston/bookmend/releases/tag/v0.1.0

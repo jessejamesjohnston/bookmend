@@ -1,0 +1,102 @@
+package com.merrimentlabs.bookmend.ui
+
+import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.bookmend.ui.screens.FlashScreen
+import com.merrimentlabs.bookmend.ui.theme.BookmendTheme
+import com.merrimentlabs.bookmend.usb.ImageSourceOpener
+import com.merrimentlabs.bookmend.usb.ImageToWrite
+import com.merrimentlabs.bookmend.usb.OpenedSource
+import com.merrimentlabs.bookmend.usb.SourceResult
+import com.merrimentlabs.bookmend.usb.UsbFlasher
+import com.merrimentlabs.bookmend.usb.WriteGrant
+import com.merrimentlabs.bookmend.usb.fake.FakeDriveConnector
+import com.merrimentlabs.bookmend.usb.fake.FakeMassStorage
+import android.Manifest
+import android.app.Application
+import android.app.NotificationManager
+import android.content.Context
+import android.hardware.usb.UsbDevice
+import android.provider.Settings
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.Surface
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.test.core.app.ApplicationProvider
+import java.io.IOException
+import java.io.InputStream
+import java.util.concurrent.atomic.AtomicBoolean
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadow.api.Shadow
+
+/**
+ * With notifications refused, progress shows only on the write screen, so the screen says so
+ * quietly and offers Android's Settings. With them allowed, it says nothing.
+ */
+@RunWith(RobolectricTestRunner::class)
+class NotificationsOffTest {
+
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private fun s(id: Int) = context.getString(id)
+    private val done = AtomicBoolean(false)
+
+    @After fun stopTheWrite() = done.set(true)
+
+    private val device: UsbDevice = Shadow.newInstanceOf(UsbDevice::class.java).also {
+        org.robolectric.util.ReflectionHelpers.setField(it, "mName", "/dev/bus/usb/001/002")
+    }
+
+    /** A file that trickles until the test is done, so the write stays under way. */
+    private val trickle = ImageSourceOpener { _, _ ->
+        SourceResult.Ok(OpenedSource(object : InputStream() {
+            override fun read(): Int = read(ByteArray(1), 0, 1)
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                if (done.get()) throw IOException("test over")
+                Thread.sleep(20); b[off] = 0; return 1
+            }
+        }, -1, isZip = false))
+    }
+
+    private fun startAWrite() {
+        val request = FlashRequest(WriteGrant(device), ImageToWrite.LocalFile("content://test/r.bin"), null, null)
+        compose.setContent {
+            BookmendTheme {
+                Surface {
+                    FlashScreen({ request }, onFinish = {}, flasher = { app: Application -> UsbFlasher(app, FakeDriveConnector(FakeMassStorage(4096)), trickle) })
+                }
+            }
+        }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(s(R.string.flash_cancel_and_reset)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test
+    fun refusedForGoodTheWriteScreenOffersSettings() {
+        // Asked before and refused: Android won't ask again.
+        NotificationAsk.recordAsked(context)
+        shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        startAWrite()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(s(R.string.flash_notifications_off)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(s(R.string.action_open_settings)).performClick()
+        val opened = shadowOf(compose.activity).nextStartedActivity
+        assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, opened.action)
+        assertEquals(context.packageName, opened.getStringExtra(Settings.EXTRA_APP_PACKAGE))
+    }
+
+    @Test
+    fun allowedTheWriteScreenSaysNothingAboutThem() {
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        startAWrite()
+        compose.waitForIdle()
+        assertEquals(0, compose.onAllNodesWithText(s(R.string.flash_notifications_off)).fetchSemanticsNodes().size)
+        assertEquals(0, compose.onAllNodesWithText(s(R.string.action_open_settings)).fetchSemanticsNodes().size)
+    }
+}

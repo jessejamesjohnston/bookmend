@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- USB mass storage (interface class 8): drives and card readers, never keyboards or mice. -->
+    <usb-device class="8" />
+</resources>

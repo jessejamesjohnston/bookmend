@@ -1,0 +1,29 @@
+name: Bug report
+description: Something in Bookmend does not work as it should.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead. For a drive that didn't write, say which model you chose and what the screen said.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Bookmend version
+      description: Settings, About shows it.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, Android version and drive
+      placeholder: "A phone, Android 16, a 64 GB drive on a USB-C adapter"
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: Screenshots help. Please leave out anything personal.

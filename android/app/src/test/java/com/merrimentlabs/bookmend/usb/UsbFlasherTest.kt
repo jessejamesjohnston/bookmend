@@ -1,0 +1,398 @@
+package com.merrimentlabs.bookmend.usb
+
+import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.bookmend.usb.fake.BytesSource
+import com.merrimentlabs.bookmend.usb.fake.FakeDriveConnector
+import com.merrimentlabs.bookmend.usb.fake.FakeMassStorage
+import com.merrimentlabs.bookmend.usb.fake.diskImage
+import com.merrimentlabs.bookmend.usb.fake.sha1Hex
+import com.merrimentlabs.bookmend.usb.fake.zipOf
+import android.content.Context
+import android.hardware.usb.UsbDevice
+import androidx.test.core.app.ApplicationProvider
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.shadow.api.Shadow
+
+/**
+ * The whole flash path, end to end, against a simulated drive: download (or
+ * unzip), write, authenticity check and read-back. The bar is the one that
+ * matters for a tool that erases drives: the bytes on the drive are the image,
+ * and every failure stops with the message the person will actually read.
+ */
+@RunWith(RobolectricTestRunner::class)
+class UsbFlasherTest {
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private val device: UsbDevice = Shadow.newInstanceOf(UsbDevice::class.java)
+
+    /** Not a multiple of 512, and longer than one 64 KB write, so padding and chunking both run. */
+    private val image = diskImage(3 * 65536 + 700)
+
+    private fun drive(sectors: Long = 4096) = FakeMassStorage(totalSectors = sectors)
+
+    private suspend fun flash(
+        drive: FakeMassStorage,
+        source: BytesSource,
+        expectedSha1: String? = null,
+        expectedSize: Long? = null,
+        onStep: (UsbFlasher, String) -> Unit = { _, _ -> }
+    ): Pair<UsbFlasher.Result, FakeDriveConnector> {
+        val connector = FakeDriveConnector(drive)
+        val flasher = UsbFlasher(context, connector, source)
+        // A catalog size or checksum makes it a download (a size alone gets a checksum that never
+        // matches, for tests that stop before the end); neither makes it a picked file.
+        val image = if (expectedSha1 != null || expectedSize != null) {
+            ImageToWrite.Download("https://example.test/image.zip", ExpectedDigest.sha1(expectedSha1 ?: "0".repeat(40)), expectedSize)
+        } else {
+            ImageToWrite.LocalFile("content://test/image")
+        }
+        val result = flasher.flashImageToUsb(
+            grant = WriteGrant(device),
+            image = image,
+            onStep = { onStep(flasher, it) },
+            onProgress = {}
+        )
+        return result to connector
+    }
+
+    @Test
+    fun rawImageLandsOnTheDriveByteForByte() = runTest {
+        val drive = drive()
+        val (result, connector) = flash(drive, BytesSource(image, isZip = false))
+
+        assertEquals(UsbFlasher.Result.Success(UsbFlasher.Verification.WRITE_VERIFIED), result)
+        assertArrayEquals(image, drive.read(0, image.size))
+        val tail = drive.read(0, image.size + 512 - image.size % 512).copyOfRange(image.size, image.size + 512 - image.size % 512)
+        assertTrue("final sector is zero-padded", tail.all { it == 0.toByte() })
+        assertEquals(1, connector.releases)
+    }
+
+    @Test
+    fun zippedImageWithMatchingChecksumIsAuthentic() = runTest {
+        val zip = zipOf("readme.txt" to "hi".toByteArray(), "chromeos_recovery.bin" to image)
+        val drive = drive()
+        val (result, _) = flash(drive, BytesSource(zip, isZip = true), expectedSha1 = sha1Hex(zip))
+
+        assertEquals(UsbFlasher.Result.Success(UsbFlasher.Verification.AUTHENTIC), result)
+        assertArrayEquals(image, drive.read(0, image.size))
+    }
+
+    @Test
+    fun checksumIsCaseInsensitive() = runTest {
+        val zip = zipOf("image.bin" to image)
+        val (result, _) = flash(drive(), BytesSource(zip, isZip = true), expectedSha1 = sha1Hex(zip).uppercase())
+        assertEquals(UsbFlasher.Result.Success(UsbFlasher.Verification.AUTHENTIC), result)
+    }
+
+    @Test
+    fun checksumMismatchIsAVerificationError() = runTest {
+        val zip = zipOf("image.bin" to image)
+        val (result, _) = flash(drive(), BytesSource(zip, isZip = true), expectedSha1 = "0".repeat(40))
+        assertEquals(
+            UsbFlasher.Result.VerificationError(context.getString(R.string.error_authenticity_failed)),
+            result
+        )
+    }
+
+    @Test
+    fun aDownloadWithoutAnImageDoesNotTellThePersonToPickAFile() = runTest {
+        // The picked-file words ("Choose the recovery .zip…") would be untrue for Google's own download.
+        val zip = zipOf("notes.txt" to image)
+        val (result, _) = flash(drive(), BytesSource(zip, isZip = true), expectedSha1 = sha1Hex(zip))
+        assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_download_no_image)), result)
+    }
+
+    @Test
+    fun zipWithoutABinIsRejectedBeforeTouchingTheDrive() = runTest {
+        val drive = drive()
+        val source = BytesSource(zipOf("notes.txt" to image), isZip = true)
+        val (result, _) = flash(drive, source)
+
+        assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_invalid_zip)), result)
+        assertTrue("nothing was written", drive.commands.none { it.first == FakeMassStorage.OP_WRITE10 })
+    }
+
+    @Test
+    fun aFailedSectorWriteStopsWithAHardwareError() = runTest {
+        val drive = drive().apply { failWriteAtLba = 10 }
+        val (result, connector) = flash(drive, BytesSource(image, isZip = false))
+        assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_hardware_write), fromTransfers = true), result)
+        assertEquals(1, connector.releases)
+    }
+
+    @Test
+    fun aDriveTooSmallForARawImageFailsBeforeReadingIt() = runTest {
+        val drive = drive(sectors = 200)
+        val source = BytesSource(image, isZip = false)
+        val (result, _) = flash(drive, source)
+
+        assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_drive_too_small)), result)
+        assertEquals("not one byte of the image was read", image.size, source.stream!!.available())
+        assertTrue(drive.commands.none { it.first == FakeMassStorage.OP_WRITE10 })
+    }
+
+    @Test
+    fun aDriveTooSmallForTheCatalogSizeFailsBeforeDownloading() = runTest {
+        val zip = zipOf("image.bin" to image)
+        val source = BytesSource(zip, isZip = true)
+        val (result, _) = flash(drive(sectors = 200), source, expectedSize = image.size.toLong())
+
+        assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_drive_too_small)), result)
+        assertEquals(zip.size, source.stream!!.available())
+    }
+
+    @Test
+    fun theEngineRefusesADriveTheScreenWouldRefuse() = runTest {
+        // 1.05 MB needs 2 MB as the screen shows it (DriveRequirement); this drive holds 1.5 MB,
+        // more than the image's exact bytes but less than the figure the screen asked for.
+        val drive = drive(sectors = 2930)
+        val zip = zipOf("image.bin" to image)
+        val (result, _) = flash(drive, BytesSource(zip, isZip = true), expectedSize = 1_050_000L)
+        assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_drive_too_small)), result)
+        assertTrue("nothing was written", drive.commands.none { it.first == FakeMassStorage.OP_WRITE10 })
+    }
+
+    @Test
+    fun aDriveThatFillsUpMidwayIsTooSmallNotBroken() = runTest {
+        // A zip with no catalog size and a streamed entry (sizes only after the
+        // data): the size is unknown until the drive runs out.
+        val zip = zipOf("image.bin" to image)
+        val (result, _) = flash(drive(sectors = 200), BytesSource(zip, isZip = true))
+        assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_drive_too_small)), result)
+    }
+
+    @Test
+    fun aDriveWithoutACapacityStillFlashes() = runTest {
+        val drive = drive().apply { capacityFails = true }
+        val (result, _) = flash(drive, BytesSource(image, isZip = false))
+        assertEquals(UsbFlasher.Result.Success(UsbFlasher.Verification.WRITE_VERIFIED), result)
+        assertArrayEquals(image, drive.read(0, image.size))
+    }
+
+    @Test
+    fun md5CatalogChecksumsAuthenticateToo() = runTest {
+        val zip = zipOf("android-desktop_signed_recovery_image.bin" to image)
+        val md5 = java.security.MessageDigest.getInstance("MD5").digest(zip).joinToString("") { "%02x".format(it) }
+        val flasher = UsbFlasher(context, FakeDriveConnector(drive()), BytesSource(zip, isZip = true))
+        val result = flasher.flashImageToUsb(
+            WriteGrant(device), ImageToWrite.Download("https://example.test/recovery.zip", ExpectedDigest.md5(md5), null),
+            onStep = {}, onProgress = {}
+        )
+        assertEquals(UsbFlasher.Result.Success(UsbFlasher.Verification.AUTHENTIC), result)
+    }
+
+    @Test
+    fun stepsAreAnnouncedInOrderInPlainWords() = runTest {
+        val steps = mutableListOf<String>()
+        val zip = zipOf("image.bin" to image)
+        flash(drive(), BytesSource(zip, isZip = true), expectedSha1 = sha1Hex(zip)) { _, step -> steps += step }
+        assertEquals(
+            listOf(R.string.step_downloading_unpacking, R.string.step_writing_usb, R.string.step_verifying)
+                .map { context.getString(it) },
+            steps
+        )
+    }
+
+    @Test
+    fun aTruncatedDownloadIsAnErrorNotACrash() = runTest {
+        val zip = zipOf("image.bin" to image)
+        val (result, connector) = flash(drive(), BytesSource(zip.copyOf(zip.size / 2), isZip = true))
+        assertTrue(result is UsbFlasher.Result.WriteError)
+        assertEquals(1, connector.releases)
+    }
+
+    @Test
+    fun aCorruptReadBackIsAVerificationError() = runTest {
+        val drive = drive().apply { corruptReadAtLba = 300 }
+        val (result, _) = flash(drive, BytesSource(image, isZip = false))
+        assertEquals(
+            UsbFlasher.Result.VerificationError(context.getString(R.string.error_verification_failed), fromTransfers = true),
+            result
+        )
+    }
+
+    @Test
+    fun shortTransfersFromTheDriveStillVerify() = runTest {
+        val drive = drive().apply { maxInChunk = 7 }
+        val (result, _) = flash(drive, BytesSource(image, isZip = false))
+        assertEquals(UsbFlasher.Result.Success(UsbFlasher.Verification.WRITE_VERIFIED), result)
+    }
+
+    @Test
+    fun cancellingBeforeTheWriteLeavesTheDriveUntouched() = runTest {
+        val drive = drive()
+        val writing = context.getString(R.string.step_writing_usb)
+        val source = BytesSource(image, isZip = false)
+        val (result, connector) = flash(drive, source) { flasher, step -> if (step == writing) flasher.cancel() }
+
+        assertEquals(UsbFlasher.Result.Canceled, result)
+        assertFalse(drive.isWritten(0))
+        assertEquals(1, connector.releases)
+        assertTrue("the download stream is closed", source.stream!!.closed)
+    }
+
+    @Test
+    fun skippingVerificationIsASuccessNotAFailure() = runTest {
+        val verifying = context.getString(R.string.step_verifying)
+        val (result, _) = flash(drive(), BytesSource(image, isZip = false)) { flasher, step ->
+            if (step == verifying) flasher.skipVerification()
+        }
+        assertEquals(UsbFlasher.Result.Success(UsbFlasher.Verification.SKIPPED), result)
+    }
+
+    @Test
+    fun aPickedFileThatIsNotADiskImageIsNeverWritten() = runTest {
+        val notAnImage = ("<?xml version=\"1.0\"?><manifest/>" + " ".repeat(300_000)).toByteArray()
+        for (source in listOf(BytesSource(notAnImage, isZip = false), BytesSource(zipOf("image.bin" to notAnImage), isZip = true))) {
+            val drive = drive()
+            val (result, _) = flash(drive, source)
+            assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_not_recovery_image)), result)
+            assertTrue("nothing was written", drive.commands.none { it.first == FakeMassStorage.OP_WRITE10 })
+        }
+    }
+
+    @Test
+    fun aStopThatEndsTheDownloadWritesNoTrailingSector() = runTest {
+        val drive = drive()
+        lateinit var flasher: UsbFlasher
+        // 700 bytes, less than a sector: the stream ends as the stop closes it.
+        val ending = ImageSourceOpener { _, _ ->
+            SourceResult.Ok(OpenedSource(object : java.io.InputStream() {
+                var served = false
+                override fun read(): Int = -1
+                override fun read(b: ByteArray, off: Int, len: Int): Int {
+                    if (served) { flasher.cancel(); return -1 }
+                    served = true
+                    image.copyInto(b, off, 0, 700)
+                    return 700
+                }
+            }, -1, isZip = false))
+        }
+        flasher = UsbFlasher(context, FakeDriveConnector(drive), ending)
+        val result = flasher.flashImageToUsb(WriteGrant(device), ImageToWrite.LocalFile("x.bin"), onStep = {}, onProgress = {})
+        assertEquals(UsbFlasher.Result.Canceled, result)
+        assertFalse(drive.isWritten(0))
+    }
+
+    @Test
+    fun aStopThatArrivesDuringTheCheckNeverUndoesTheWrite() = runTest {
+        val verifying = context.getString(R.string.step_verifying)
+        val drive = drive()
+        val (result, _) = flash(drive, BytesSource(image, isZip = false)) { flasher, step ->
+            if (step == verifying) flasher.cancel()
+        }
+        assertEquals(UsbFlasher.Result.Success(UsbFlasher.Verification.SKIPPED), result)
+        assertArrayEquals(image.copyOf(512), drive.read(0, 512))
+    }
+
+    @Test
+    fun aWriteStartedWithNoNetworkSaysSoAndBlamesNoDrive() {
+        // No route to the server at all, as with Wi-Fi off: the first request never gets an answer.
+        for (offline in listOf(java.net.UnknownHostException("dl.google.com"), java.net.ConnectException("network unreachable"), java.net.SocketTimeoutException("connect timed out"))) {
+            val drive = drive()
+            val source = HttpAndContentSourceOpener(context, open = { throw offline })
+            val result = kotlinx.coroutines.runBlocking {
+                UsbFlasher(context, FakeDriveConnector(drive), source).flashImageToUsb(
+                    WriteGrant(device), ImageToWrite.Download("https://dl.google.com/r.zip", ExpectedDigest.sha1("0".repeat(40)), null), onStep = {}, onProgress = {}
+                )
+            }
+            assertEquals("$offline", UsbFlasher.Result.WriteError(context.getString(R.string.error_no_connection)), result)
+            assertFalse(drive.isWritten(0))
+        }
+    }
+
+    @Test
+    fun aStopThatBreaksABlockedReadIsAStopNotAnError() {
+        // The read waits on the network until the stop interrupts it (as disconnect does), and then fails.
+        // Closing it from any thread but the reader's throws, as Android's own connection does.
+        val interrupted = java.util.concurrent.CountDownLatch(1)
+        val died = mutableListOf<Throwable>()
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> synchronized(died) { died += e } }
+        val blocking = object : java.io.InputStream() {
+            var served = false
+            @Volatile var reader: Thread? = null
+            override fun read(): Int = -1
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                reader = Thread.currentThread()
+                if (!served) { served = true; image.copyInto(b, off, 0, 65_536); return 65_536 }
+                interrupted.await(10, java.util.concurrent.TimeUnit.SECONDS)
+                throw java.io.IOException("socket closed")
+            }
+            override fun close() {
+                if (reader != null && reader != Thread.currentThread()) throw IllegalStateException("Unbalanced enter/exit")
+            }
+        }
+        try {
+            lateinit var flasher: UsbFlasher
+            flasher = UsbFlasher(context, FakeDriveConnector(drive()), ImageSourceOpener { _, _ ->
+                SourceResult.Ok(OpenedSource(blocking, -1, isZip = false, interruptible = Interruptible { interrupted.countDown() }))
+            })
+            java.util.Timer().schedule(object : java.util.TimerTask() { override fun run() = flasher.cancel() }, 300)
+            val started = System.currentTimeMillis()
+            val result = kotlinx.coroutines.runBlocking { flasher.flashImageToUsb(WriteGrant(device), ImageToWrite.LocalFile("x.bin"), onStep = {}, onProgress = {}) }
+            assertEquals(UsbFlasher.Result.Canceled, result)
+            assertTrue("the stop ended the read at once", System.currentTimeMillis() - started < 5_000)
+            Thread.sleep(200)
+            assertEquals(emptyList<Throwable>(), synchronized(died) { died.toList() })
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
+    }
+
+    @Test
+    fun aStopThatFailsToSignalStillEndsTheFlashAndKillsNothing() {
+        // Whatever the stop's own thread meets, it never takes the app down.
+        val died = mutableListOf<Throwable>()
+        val before = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { _, e -> synchronized(died) { died += e } }
+        try {
+            // A slow source, so the stop lands mid-write.
+            val slow = object : java.io.ByteArrayInputStream(image) {
+                override fun read(b: ByteArray, off: Int, len: Int): Int { Thread.sleep(20); return super.read(b, off, minOf(len, 8_192)) }
+            }
+            lateinit var flasher: UsbFlasher
+            flasher = UsbFlasher(context, FakeDriveConnector(drive()), ImageSourceOpener { _, _ ->
+                SourceResult.Ok(OpenedSource(slow, image.size.toLong(), isZip = false, interruptible = Interruptible { throw IllegalStateException("Unbalanced enter/exit") }))
+            })
+            java.util.Timer().schedule(object : java.util.TimerTask() { override fun run() = flasher.cancel() }, 200)
+            val result = kotlinx.coroutines.runBlocking {
+                flasher.flashImageToUsb(WriteGrant(device), ImageToWrite.LocalFile("x.bin"), onStep = {}, onProgress = {})
+            }
+            assertEquals(UsbFlasher.Result.Canceled, result)
+            Thread.sleep(300)
+            assertEquals(emptyList<Throwable>(), synchronized(died) { died.toList() })
+        } finally {
+            Thread.setDefaultUncaughtExceptionHandler(before)
+        }
+    }
+
+    @Test
+    fun aDriveThatCannotBeClaimedReportsWhy() = runTest {
+        val flasher = UsbFlasher(context, { Claim.Failed("no permission") }, BytesSource(image, isZip = false))
+        val result = flasher.flashImageToUsb(WriteGrant(device), ImageToWrite.LocalFile("x.bin"), onStep = {}, onProgress = {})
+        assertEquals(UsbFlasher.Result.WriteError("no permission"), result)
+    }
+
+    @Test
+    fun aSourceThatCannotBeOpenedReportsWhy() = runTest {
+        val flasher = UsbFlasher(context, FakeDriveConnector(drive()), { _, _ -> SourceResult.Failed("HTTP 404") })
+        val result = flasher.flashImageToUsb(WriteGrant(device), ImageToWrite.LocalFile("x.bin"), onStep = {}, onProgress = {})
+        assertEquals(UsbFlasher.Result.WriteError("HTTP 404"), result)
+    }
+
+    @Test
+    fun aDeadCableIsAnErrorNotACrash() = runTest {
+        val drive = drive().apply { transportDead = true }
+        val (result, connector) = flash(drive, BytesSource(image, isZip = false))
+        assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_hardware_write), fromTransfers = true), result)
+        assertEquals(1, connector.releases)
+    }
+}

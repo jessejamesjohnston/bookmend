@@ -1,0 +1,19 @@
+*.iml
+.gradle
+/local.properties
+.idea/
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+local.properties
+android/local.properties
+android/.gradle
+android/.kotlin
+android/build
+android/app/build
+!releases/
+
+# Release output from scripts/release.sh
+/dist/

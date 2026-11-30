@@ -1,0 +1,226 @@
+package com.merrimentlabs.bookmend.ui.settings
+
+import com.merrimentlabs.bookmend.data.CatalogFetcher
+import com.merrimentlabs.bookmend.data.RecoveryRepository
+import com.merrimentlabs.bookmend.ui.RecoveryApp
+import com.merrimentlabs.bookmend.ui.WizardViewModel
+import com.merrimentlabs.bookmend.ui.theme.BookmendTheme
+import com.merrimentlabs.bookmend.update.FakeGitHub
+import com.merrimentlabs.bookmend.update.UpdateChecker
+import com.merrimentlabs.bookmend.update.UpdatePrefs
+import com.merrimentlabs.bookmend.update.WeeklyUpdateCheck
+import android.Manifest
+import android.app.Application
+import android.app.job.JobScheduler
+import android.content.Intent
+import androidx.activity.ComponentActivity
+import androidx.compose.material3.Surface
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.state.ToggleableState
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.core.app.ApplicationProvider
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.RoborazziTaskType
+import com.github.takahirom.roborazzi.captureRoboImage
+import java.io.IOException
+import kotlinx.coroutines.Dispatchers
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** The updates row in About: off by default, quiet until asked, and every answer a check can give. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@OptIn(ExperimentalRoborazziApi::class)
+class UpdatesRowTest {
+
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    private val app: Application = ApplicationProvider.getApplicationContext()
+    private val github = FakeGitHub()
+    private val scheduler get() = app.getSystemService(JobScheduler::class.java)
+
+    @Before fun fakeGitHub() { UpdateChecker.factory = { github.checker } }
+    @After fun realGitHub() { UpdateChecker.factory = { UpdateChecker() } }
+
+    private fun openSettings() {
+        val wizard = WizardViewModel(SavedStateHandle(), RecoveryRepository(CatalogFetcher { throw IOException("offline") }, Dispatchers.Unconfined))
+        compose.setContent { BookmendTheme { Surface { RecoveryApp(wizard = wizard) } } }
+        compose.onNode(hasContentDescription("Settings")).performClick()
+        compose.waitForIdle()
+    }
+
+    private fun switch() = compose.onNode(hasContentDescription("Check weekly") and hasClickAction())
+    private fun checkNow() = compose.onNode(hasContentDescription("Check for updates, ", substring = true) and hasClickAction())
+
+    @Test
+    fun offByDefaultAndNothingIsContactedUntilAsked() {
+        openSettings()
+        switch().performScrollTo()
+        assertEquals(ToggleableState.Off, switch().fetchSemanticsNode().config.getOrNull(SemanticsProperties.ToggleableState))
+        checkNow().assertExists()
+        assertEquals("Check for updates, Select to check now. The switch checks weekly.", checkNow().fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single())
+        compose.waitForIdle()
+        assertTrue("nothing asked GitHub", github.asked.isEmpty())
+        assertNull("no weekly job", scheduler.getPendingJob(WeeklyUpdateCheck.JOB_ID))
+    }
+
+    @Test
+    fun theRowSitsAfterLicenseAndBeforeHelp() {
+        openSettings()
+        val license = compose.onNode(hasContentDescription("License, ", substring = true)).fetchSemanticsNode().positionInRoot.y
+        val updates = switch().fetchSemanticsNode().positionInRoot.y
+        val help = compose.onNode(hasContentDescription("Help, ", substring = true)).fetchSemanticsNode().positionInRoot.y
+        assertTrue(license < updates && updates < help)
+    }
+
+    @Test
+    fun switchingOnSchedulesTheWeeklyCheckAndAsksFirstForNotifications() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        assertTrue(UpdatePrefs(app).weekly)
+        assertNotNull(scheduler.getPendingJob(WeeklyUpdateCheck.JOB_ID))
+        assertTrue("switching on asks GitHub nothing by itself", github.asked.isEmpty())
+        // Rule 17: one sentence of why, then Not now and Continue; Android's question only from Continue.
+        compose.onNodeWithText("Bookmend tells you about a new version with a notification. Allow notifications so it can show.").assertExists()
+        assertNull(shadowOf(compose.activity).lastRequestedPermission)
+        compose.onNodeWithText("Continue").performScrollTo().performClick()
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), shadowOf(compose.activity).lastRequestedPermission?.requestedPermissions?.toList())
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/two-target-asking.png", roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record))
+    }
+
+    @Test
+    fun notNowKeepsTheSwitchOnAndAsksNothing() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        compose.onNodeWithText("Not now").performScrollTo().performClick()
+        assertNull(shadowOf(compose.activity).lastRequestedPermission)
+        assertTrue(UpdatePrefs(app).weekly)
+    }
+
+    @Test
+    fun switchingOffCancelsTheWeeklyCheck() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        switch().performClick()
+        assertFalse(UpdatePrefs(app).weekly)
+        assertNull(scheduler.getPendingJob(WeeklyUpdateCheck.JOB_ID))
+    }
+
+    private val idleOff = "Check for updates, Select to check now. The switch checks weekly."
+
+    /** Presses the row, waits for the bar to say [words], and checks the row's line didn't change. */
+    private fun answers(words: String) {
+        // Through the row's own click: a bar already showing can sit over the row on a short window.
+        checkNow().performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText(words)).fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("the row's line still explains the row", idleOff, checkNow().fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single())
+    }
+
+    @Test
+    fun theLatestVersionIsSaidInTheBarAndTheLineStays() {
+        github.body = """{"tag_name":"v0.0.1"}"""
+        openSettings()
+        answers("You have the latest version")
+        assertEquals(1, github.asked.size)
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/bar-latest-phone.png", roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record))
+    }
+
+    @Test
+    fun aNewerVersionOpensItsPageOnlyFromViewRelease() {
+        github.body = """{"tag_name":"v9.0.0"}"""
+        openSettings()
+        answers("Version 9.0.0 is available")
+        assertNull("nothing left the app on its own", shadowOf(compose.activity).nextStartedActivity)
+        compose.onNode(hasText("View release") and hasClickAction()).performClick()
+        val opened = shadowOf(compose.activity).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, opened?.action)
+        assertEquals("https://github.com/jessejamesjohnston/bookmend/releases/latest", opened?.dataString)
+    }
+
+    @Test
+    fun noConnectionAndOddAnswersSayWhatHappenedAndEachReplacesTheLast() {
+        github.offline = true
+        openSettings()
+        answers("Couldn't reach GitHub. Check your connection and try again.")
+        github.offline = false
+        github.code = 404
+        answers("No release is published yet")
+        assertTrue("the new bar replaced the old", compose.onAllNodes(hasText("Couldn't reach GitHub. Check your connection and try again.")).fetchSemanticsNodes().isEmpty())
+        github.code = 500
+        answers("GitHub didn't answer with a release. Try again later.")
+    }
+
+    @Test @Config(qualifiers = "w412dp-h860dp-xxhdpi")
+    fun aNewerVersionsBarOnAPhone() {
+        github.body = """{"tag_name":"v9.0.0"}"""
+        openSettings()
+        answers("Version 9.0.0 is available")
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/bar-new-version-phone.png", roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record))
+    }
+
+    @Test @Config(qualifiers = "w1040dp-h700dp-mdpi")
+    fun aNewerVersionsBarInTheLaptopWindowSitsInTheColumn() {
+        github.body = """{"tag_name":"v9.0.0"}"""
+        openSettings()
+        answers("Version 9.0.0 is available")
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/bar-new-version-1040.png", roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record))
+        val bar = compose.onNode(hasText("Version 9.0.0 is available")).fetchSemanticsNode()
+        val card = checkNow().fetchSemanticsNode()
+        val window = compose.onRoot().fetchSemanticsNode().size.width
+        assertTrue("inside the content column, not the window's width", bar.positionInRoot.x >= card.positionInRoot.x - with(compose.density) { 16.dp.toPx() } && bar.positionInRoot.x > 100f && window > 0)
+    }
+
+    @Test
+    fun theSwitchMeetsTheOtherRowsTrailingIcons() {
+        openSettings()
+        switch().performScrollTo()
+        val license = compose.onNode(hasContentDescription("License, ", substring = true)).fetchSemanticsNode()
+        val s = switch().fetchSemanticsNode()
+        val end = license.positionInRoot.x + license.size.width - with(compose.density) { 8.dp.toPx() }
+        assertEquals(end, s.positionInRoot.x + s.size.width, with(compose.density) { 2.dp.toPx() })
+    }
+
+    @Test @Config(qualifiers = "w800dp-h1280dp-xhdpi")
+    fun onATabletTheAboutBlockWithTheRow() {
+        openSettings()
+        switch().performScrollTo()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/two-target-about-tablet.png", roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record))
+    }
+
+    @Test @Config(qualifiers = "w412dp-h860dp-xxhdpi")
+    fun onAPhoneTheAboutBlockWithTheRow() {
+        openSettings()
+        switch().performScrollTo()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/two-target-about-phone.png", roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record))
+    }
+
+    @Test @Config(qualifiers = "w1040dp-h700dp-mdpi")
+    fun inTheLaptopWindowTheAboutBlockWithTheRow() {
+        openSettings()
+        switch().performScrollTo()
+        compose.onRoot().captureRoboImage("build/outputs/roborazzi/two-target-about-1040.png", roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record))
+    }
+}

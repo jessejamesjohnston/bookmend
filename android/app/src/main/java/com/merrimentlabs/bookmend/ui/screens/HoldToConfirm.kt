@@ -1,0 +1,132 @@
+package com.merrimentlabs.bookmend.ui.screens
+
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import com.merrimentlabs.bookmend.ui.theme.focusRing
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+
+/**
+ * A destructive action that takes a deliberate press: the fill grows while
+ * held and the action runs when it is full; letting go early drains it. A
+ * keyboard user holds Space or Enter the same way, so one stray key press
+ * never erases a drive. A finished hold is its only way in: with a service
+ * that changes how touch works (TalkBack, Switch Access, Voice Access), the
+ * sheet shows a button and a confirmation dialog instead of this.
+ */
+@Composable
+fun HoldToConfirmButton(
+    label: String,
+    holdingLabel: String,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+    holdMillis: Int = 1200,
+) {
+    val progress = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    val container = MaterialTheme.colorScheme.errorContainer
+    val fill = MaterialTheme.colorScheme.error
+    // Which hold is running; a remembered holder, since a key repeat or recomposition must not start a second.
+    val holding = remember { HoldState() }
+
+    // A finished hold confirms at most once, however many key repeats or presses follow.
+    fun confirmOnce() {
+        if (holding.confirmed) return
+        holding.confirmed = true
+        onConfirm()
+    }
+
+    fun startHold() {
+        // Running already, or already confirmed: a key repeat or a second press does nothing.
+        if (holding.job?.isActive == true || holding.confirmed) return
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+        holding.job = scope.launch {
+            progress.animateTo(1f, tween((holdMillis * (1f - progress.value)).toInt(), easing = LinearEasing))
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            confirmOnce()
+        }
+    }
+
+    fun endHold() {
+        if (progress.value < 1f) {
+            holding.job?.cancel()
+            scope.launch { progress.animateTo(0f, tween(250)) }
+        }
+        holding.job = null
+    }
+
+    Box(
+        modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .focusRing(CircleShape)
+            .clip(CircleShape)
+            .background(container)
+            // One node for screen readers: a button, named by its label. No click action: holding is the only way in.
+            .semantics(mergeDescendants = true) { role = Role.Button }
+            .onKeyEvent { event ->
+                if (event.key != Key.Spacebar && event.key != Key.Enter && event.key != Key.NumPadEnter) return@onKeyEvent false
+                when (event.type) {
+                    KeyEventType.KeyDown -> startHold()
+                    KeyEventType.KeyUp -> endHold()
+                }
+                true
+            }
+            .focusable()
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown()
+                    startHold()
+                    waitForUpOrCancellation()
+                    endHold()
+                }
+            },
+        contentAlignment = Alignment.CenterStart
+    ) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(progress.value).background(fill))
+        Text(
+            if (progress.value > 0f) holdingLabel else label,
+            // The button style, as Cancel below it has (house rule 26).
+            style = MaterialTheme.typography.labelLarge,
+            color = if (progress.value > 0.5f) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.align(Alignment.Center)
+        )
+    }
+}
+
+private class HoldState {
+    var job: Job? = null
+    var confirmed = false
+}
