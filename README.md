@@ -117,7 +117,7 @@ Bookmend is a single Jetpack Compose app in Kotlin. Its work happens in four lay
   - The Googlebook image's zip layout (sizes stored after the data, past 4 GiB) read with Android's own zip code, on Android 14 and Android 17.
 - **Strings.** A unit test reads every string and fails the build on a closing period after a single sentence, an ellipsis on anything not in progress, a dash or semicolon join, UK spelling, or an uncontracted "do not".
 
-Checked on hardware: a write, its read-back check and a stopped write, on two Googlebooks and an Android phone, with a USB flash drive and a USB SSD. Not yet checked on hardware: starting a Chromebook or Googlebook from a drive Bookmend made.
+Checked on hardware: a write, its read-back check and a stopped write, on two Googlebooks and an Android phone, with a USB flash drive and a USB SSD. A Chromebook and a Googlebook have each been recovered from a drive Bookmend made.
 
 **How this is built.** I'm a product manager who builds. I decide what each app does, how it
 should feel, and what it leaves out. The code is written with AI coding agents that I direct,
@@ -145,7 +145,6 @@ Release builds are shrunk with R8. `scripts/release.sh <tag>` builds a signed re
 
 Next:
 
-- A first flash and recovery on real hardware for each family.
 - Library and toolchain upgrades, each as its own tested change.
 
 Not planned:
