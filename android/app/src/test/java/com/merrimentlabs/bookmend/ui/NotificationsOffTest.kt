@@ -80,8 +80,8 @@ class NotificationsOffTest {
 
     @Test
     fun refusedForGoodTheWriteScreenOffersSettings() {
-        // Asked before and refused: Android won't ask again.
-        NotificationAsk.recordAsked(context)
+        // Asked before, then Android answered without showing anything: refused for good.
+        repeat(2) { NotificationAsk.beforeAsk(context); NotificationAsk.recordAnswer(context, granted = false) }
         shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
         startAWrite()
         compose.waitUntil(5_000) { compose.onAllNodesWithText(s(R.string.flash_notifications_off)).fetchSemanticsNodes().isNotEmpty() }
@@ -89,6 +89,16 @@ class NotificationsOffTest {
         val opened = shadowOf(compose.activity).nextStartedActivity
         assertEquals(Settings.ACTION_APP_NOTIFICATION_SETTINGS, opened.action)
         assertEquals(context.packageName, opened.getStringExtra(Settings.EXTRA_APP_PACKAGE))
+    }
+
+    @Test
+    fun aQuestionLeftUnansweredIsAskedAgainWhenAWriteStarts() {
+        // The first question dismissed (Back): no rationale, no earlier ask, so Android still asks.
+        NotificationAsk.beforeAsk(context)
+        NotificationAsk.recordAnswer(context, granted = false)
+        startAWrite()
+        compose.waitForIdle()
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), shadowOf(compose.activity).lastRequestedPermission?.requestedPermissions?.toList())
     }
 
     @Test

@@ -46,14 +46,15 @@ internal fun askForNotificationsThenStart(start: () -> Unit): Boolean {
     val context = LocalContext.current
     var answered by remember { mutableStateOf(false) }
     var off by remember { mutableStateOf(false) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        NotificationAsk.recordAnswer(context, granted)
         off = notificationsOff(context)
         answered = true
     }
     LaunchedEffect(Unit) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && NotificationAsk.androidWillAsk(context)) {
-            // Remembered, so the write sheet can tell a refusal Android will ask about again from one it won't.
-            NotificationAsk.recordAsked(context)
+            // Remembered, so Android's answer tells a refusal it will ask about again from one it won't.
+            NotificationAsk.beforeAsk(context)
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
             off = notificationsOff(context)

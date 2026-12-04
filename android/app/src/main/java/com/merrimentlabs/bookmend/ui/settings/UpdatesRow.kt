@@ -1,6 +1,7 @@
 package com.merrimentlabs.bookmend.ui.settings
 
 import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.bookmend.ui.BarFocusOrder
 import com.merrimentlabs.bookmend.ui.BarMessage
 import com.merrimentlabs.bookmend.ui.ExternalLinks
 import com.merrimentlabs.bookmend.ui.NotificationAsk
@@ -37,6 +38,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -60,7 +63,7 @@ import kotlinx.coroutines.launch
  * app installed from outside a store.
  */
 @Composable
-internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit) {
+internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit, order: BarFocusOrder? = null, barShowing: Boolean = false) {
     val context = LocalContext.current
     val prefs = remember(context) { UpdatePrefs(context) }
     val scope = rememberCoroutineScope()
@@ -76,7 +79,10 @@ internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit) {
         canAsk = NotificationAsk.androidWillAsk(context)
     }
     fun answered() { asking = false; prefs.askPending = false; refreshNote() }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { answered() }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        NotificationAsk.recordAnswer(context, granted)
+        answered()
+    }
     LifecycleResumeEffect(weekly) {
         refreshNote()
         onPauseOrDispose {}
@@ -98,6 +104,9 @@ internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit) {
         title = stringResource(R.string.update_check),
         subtitle = subtitle,
         switchLabel = stringResource(R.string.update_weekly),
+        // While the bar shows, its buttons are the next Tab stops after the row, then the switch.
+        rowModifier = if (order == null) Modifier else Modifier.focusRequester(order.origin).focusProperties { if (barShowing) next = order.first },
+        switchModifier = if (order == null) Modifier else Modifier.focusRequester(order.then).focusProperties { if (barShowing) previous = order.last },
         checked = weekly,
         onCheckedChange = { on ->
             weekly = on
@@ -133,9 +142,13 @@ internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit) {
         PermissionAsk(
             onNotNow = { answered() },
             onContinue = {
-                NotificationAsk.recordAsked(context)
                 prefs.askPending = false
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) else answered()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    NotificationAsk.beforeAsk(context)
+                    launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } else {
+                    answered()
+                }
             },
         )
     } else if (notificationsOff) {
@@ -144,7 +157,7 @@ internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit) {
             onAllow = {
                 // Shown only while Android would ask, which is Android 13 and newer.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                    NotificationAsk.recordAsked(context)
+                    NotificationAsk.beforeAsk(context)
                     launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
             },

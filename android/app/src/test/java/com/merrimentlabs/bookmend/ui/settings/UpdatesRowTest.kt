@@ -53,10 +53,21 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.withKeyDown
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
 import org.robolectric.annotation.GraphicsMode
 
 /** The updates row in About: off by default, quiet until asked, and every answer a check can give. */
@@ -74,10 +85,11 @@ class UpdatesRowTest {
     @After fun realGitHub() { UpdateChecker.factory = { UpdateChecker() } }
 
     private var visible by mutableStateOf(true)
+    private lateinit var inputMode: InputModeManager
 
     private fun openSettings() {
         val wizard = WizardViewModel(SavedStateHandle(), RecoveryRepository(CatalogFetcher { throw IOException("offline") }, Dispatchers.Unconfined))
-        compose.setContent { BookmendTheme { Surface { if (visible) RecoveryApp(wizard = wizard) } } }
+        compose.setContent { BookmendTheme { inputMode = LocalInputModeManager.current; Surface { if (visible) RecoveryApp(wizard = wizard) } } }
         compose.onNode(hasContentDescription("Settings")).performClick()
         compose.waitForIdle()
     }
@@ -194,7 +206,11 @@ class UpdatesRowTest {
         val data = Intent()
             .putExtra(ActivityResultContracts.RequestMultiplePermissions.EXTRA_PERMISSIONS, request.requestedPermissions)
             .putExtra(ActivityResultContracts.RequestMultiplePermissions.EXTRA_PERMISSION_GRANT_RESULTS, intArrayOf(result))
-        compose.runOnIdle { compose.activity.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, data) }
+        compose.runOnIdle {
+            compose.activity.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, data)
+            // As Android does when it delivers an answer: the request is over, so the next one is asked.
+            ReflectionHelpers.setField(compose.activity, "mHasCurrentPermissionsRequest", false)
+        }
         compose.waitForIdle()
     }
 
@@ -251,13 +267,53 @@ class UpdatesRowTest {
     }
 
     @Test
-    fun refusedForGoodShowsTheNoteWithOpenSettings() {
+    fun refusedTwiceShowsTheNoteWithOpenSettings() {
         openSettings()
         switch().performScrollTo().performClick()
         compose.onNodeWithText("Continue").performScrollTo().performClick()
+        answer(granted = false, androidAsksAgain = true)
+        compose.onNodeWithText("Allow notifications").performScrollTo().performClick()
         answer(granted = false, androidAsksAgain = false)
         noteSays("Open Settings")
         compose.onNodeWithText("Allow notifications").assertDoesNotExist()
+    }
+
+    @Test
+    fun aFirstQuestionDismissedWithBackStillOffersAllowNotifications() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        compose.onNodeWithText("Continue").performScrollTo().performClick()
+        // Back: Android answers "not granted" with no rationale, as it would for a refusal for good.
+        answer(granted = false, androidAsksAgain = false)
+        noteSays("Allow notifications")
+        compose.onNodeWithText("Open Settings").assertDoesNotExist()
+    }
+
+    @Test
+    fun allowedThenTakenBackOffersTheSentenceAgain() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        compose.onNodeWithText("Continue").performScrollTo().performClick()
+        answer(granted = true)
+        compose.onNodeWithText(note).assertDoesNotExist()
+        // Taken back in Android's Settings, or by Android's reset for unused apps: Android asks again.
+        shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        visitAgain()
+        noteSays("Allow notifications")
+        switch().performClick()
+        switch().performClick()
+        compose.onNodeWithText(ask).assertExists()
+    }
+
+    @Test
+    fun onAndroid12AndOlderTheNoteOffersOpenSettingsAndNothingIsAsked() = com.merrimentlabs.bookmend.ui.onAndroid12 {
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        openSettings()
+        switch().performScrollTo().performClick()
+        compose.onNodeWithText(ask).assertDoesNotExist()
+        noteSays("Open Settings")
+        compose.onNodeWithText("Allow notifications").assertDoesNotExist()
+        assertNull(shadowOf(compose.activity).lastRequestedPermission)
     }
 
     @Test
@@ -275,6 +331,78 @@ class UpdatesRowTest {
         openSettings()
         switch().performScrollTo()
         compose.onNodeWithText(note).assertDoesNotExist()
+    }
+
+    private fun viewRelease() = compose.onNode(hasText("View release") and hasClickAction())
+    private fun close() = compose.onNode(hasContentDescription("Close") and hasClickAction())
+
+    /** A newer version's answer, asked from the keyboard; the clock then stops so the bar stays. */
+    private fun answerFromTheKeyboard() {
+        github.body = """{"tag_name":"v9.0.0"}"""
+        openSettings()
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        checkNow().performScrollTo().requestFocus()
+        checkNow().performKeyInput { pressKey(Key.Enter) }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Version 9.0.0 is available")).fetchSemanticsNodes().isNotEmpty() }
+        compose.mainClock.autoAdvance = false
+    }
+
+    @Test
+    fun theBarsButtonsAreTheNextTabStopsAfterTheRowThenTheSwitch() {
+        answerFromTheKeyboard()
+        checkNow().assertIsFocused()
+        checkNow().performKeyInput { pressKey(Key.Tab) }
+        viewRelease().assertIsFocused()
+        viewRelease().performKeyInput { pressKey(Key.Tab) }
+        close().assertIsFocused()
+        close().performKeyInput { pressKey(Key.Tab) }
+        switch().assertIsFocused()
+        // And back the same way.
+        switch().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
+        close().assertIsFocused()
+        close().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
+        viewRelease().assertIsFocused()
+        viewRelease().performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
+        checkNow().assertIsFocused()
+    }
+
+    @Test
+    fun aBarWithoutAnActionPutsCloseNext() {
+        github.body = """{"tag_name":"v0.0.1"}"""
+        openSettings()
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        checkNow().performScrollTo().requestFocus()
+        checkNow().performKeyInput { pressKey(Key.Enter) }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("You have the latest version")).fetchSemanticsNodes().isNotEmpty() }
+        compose.mainClock.autoAdvance = false
+        checkNow().assertIsFocused()
+        checkNow().performKeyInput { pressKey(Key.Tab) }
+        close().assertIsFocused()
+        close().performKeyInput { pressKey(Key.Tab) }
+        switch().assertIsFocused()
+    }
+
+    @Test
+    fun theBarDoesNotTakeFocusAndClosingItReturnsFocusToTheRow() {
+        answerFromTheKeyboard()
+        checkNow().assertIsFocused()
+        checkNow().performKeyInput { pressKey(Key.Tab) }
+        viewRelease().performKeyInput { pressKey(Key.Tab) }
+        close().assertIsFocused()
+        close().performKeyInput { pressKey(Key.Enter) }
+        compose.mainClock.advanceTimeByFrame()
+        compose.waitForIdle()
+        compose.onAllNodes(hasText("Version 9.0.0 is available")).assertCountEquals(0)
+        checkNow().assertIsFocused()
+    }
+
+    @Test
+    fun withoutTheBarTheRowIsFollowedByTheSwitch() {
+        openSettings()
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        checkNow().performScrollTo().requestFocus()
+        checkNow().performKeyInput { pressKey(Key.Tab) }
+        switch().assertIsFocused()
     }
 
     @Test
@@ -354,10 +482,11 @@ class UpdatesRowTest {
     fun theSwitchMeetsTheOtherRowsTrailingIcons() {
         openSettings()
         switch().performScrollTo()
-        val license = compose.onNode(hasContentDescription("License, ", substring = true)).fetchSemanticsNode()
-        val s = switch().fetchSemanticsNode()
-        val end = license.positionInRoot.x + license.size.width - with(compose.density) { 8.dp.toPx() }
-        assertEquals(end, s.positionInRoot.x + s.size.width, with(compose.density) { 2.dp.toPx() })
+        // Drawn pixels: the switch's track ends where the License row's open-in-browser glyph ends.
+        val license = compose.onNode(hasContentDescription("License, ", substring = true)).fetchSemanticsNode().boundsInWindow
+        val s = switch().fetchSemanticsNode().boundsInWindow
+        val image = DrawnEdge.window(compose.activity)
+        assertEquals(DrawnEdge.end(image, license, license.right), DrawnEdge.end(image, s, license.right), with(compose.density) { 2.dp.toPx() })
     }
 
     @Test @Config(qualifiers = "w800dp-h1280dp-xhdpi")

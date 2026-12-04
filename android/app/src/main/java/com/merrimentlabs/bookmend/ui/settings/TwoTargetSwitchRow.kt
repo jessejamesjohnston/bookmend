@@ -59,11 +59,13 @@ internal fun TwoTargetSwitchRow(
     onCheckedChange: (Boolean) -> Unit,
     switchLabel: String,
     modifier: Modifier = Modifier,
+    rowModifier: Modifier = Modifier,
+    switchModifier: Modifier = Modifier,
 ) {
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(modifier.fillMaxWidth().padding(end = RowEndPadding), verticalAlignment = Alignment.CenterVertically) {
         Row(
-            Modifier
+            rowModifier
                 .weight(1f)
                 .heightIn(min = 56.dp)
                 .focusRing(RectangleShape)
@@ -90,7 +92,7 @@ internal fun TwoTargetSwitchRow(
         Spacer(Modifier.width(12.dp))
         // The 48dp target, its ring and its label sit on the box; the switch inside only draws.
         Box(
-            Modifier
+            switchModifier
                 .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 .focusRing(RoundedCornerShape(24.dp))
                 .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
@@ -102,5 +104,9 @@ internal fun TwoTargetSwitchRow(
     }
 }
 
-/** The same end padding as [SettingsRow]'s, so the switch's end meets the other rows' trailing icons. */
-private val RowEndPadding = 8.dp
+/**
+ * Where the switch's drawn end meets the other rows' drawn trailing icons: [SettingsRow] ends its
+ * 20dp open-in-browser icon 10dp in from the row's end, and the glyph's drawing stops 2.5dp inside
+ * that box (3 of its 24 units), so the drawn edge is 12.5dp in. The switch's track fills its box.
+ */
+private val RowEndPadding = 12.5.dp

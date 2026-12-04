@@ -73,7 +73,7 @@ class TwoTargetSwitchRowTest {
                     Surface(color = MaterialTheme.colorScheme.background) {
                         Column(Modifier.padding(16.dp)) {
                             RowsCard {
-                                SettingsRow(Icons.Outlined.Gavel, "License", "Apache License 2.0", RowGoes.IN_APP) {}
+                                SettingsRow(Icons.Outlined.Gavel, "License", "Apache License 2.0", RowGoes.BROWSER) {}
                                 RowDivider()
                                 TwoTargetSwitchRow(Icons.Outlined.SystemUpdate, "Check for updates", line, { presses++ }, checked, { checked = it }, "Check weekly")
                             }
@@ -88,6 +88,7 @@ class TwoTargetSwitchRowTest {
     private fun switch(): SemanticsNodeInteraction = compose.onNode(hasContentDescription("Check weekly") and hasClickAction())
     private fun other(): SemanticsNodeInteraction = compose.onNode(hasContentDescription("License, ", substring = true))
     private fun SemanticsNodeInteraction.box(): Rect = fetchSemanticsNode().let { Rect(it.positionInRoot, it.size.toSize()) }
+    private fun SemanticsNodeInteraction.inWindow(): Rect = fetchSemanticsNode().boundsInWindow
     private fun px(dp: Float) = with(compose.density) { dp.dp.toPx() }
 
     @Test
@@ -143,8 +144,12 @@ class TwoTargetSwitchRowTest {
         val o = other().box()
         assertTrue("the switch is beside the row, not below it", s.top < r.bottom && s.bottom > r.top)
         assertTrue("the row ends before the switch", r.right <= s.left)
-        // Other rows end their trailing icon 8dp in from the row's end; the switch ends at the same place.
-        assertEquals("the switch's end meets the other rows' trailing icons", o.right - px(8f), s.right, px(2f))
+        // Drawn pixels, not layout boxes: the switch's track ends where the link icon's glyph ends.
+        val image = DrawnEdge.window(compose.activity)
+        val ow = other().inWindow()
+        val iconEnd = DrawnEdge.end(image, ow, ow.right)
+        val switchEnd = DrawnEdge.end(image, switch().inWindow(), ow.right)
+        assertEquals("the switch's drawn end meets the other rows' drawn icons", iconEnd, switchEnd, px(2f))
         assertFalse("nothing overlaps", r.overlaps(s))
     }
 

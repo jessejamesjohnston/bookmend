@@ -3,6 +3,7 @@ package com.merrimentlabs.bookmend.ui.settings
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.ui.BarMessage
 import com.merrimentlabs.bookmend.ui.ExternalLinks
+import com.merrimentlabs.bookmend.ui.BarFocusOrder
 import com.merrimentlabs.bookmend.ui.MessageBar
 import com.merrimentlabs.bookmend.ui.Links
 import androidx.compose.foundation.Image
@@ -56,7 +57,9 @@ fun SettingsScreen(onLicenses: () -> Unit) {
     var copied by remember { mutableStateOf(false) }
     // The bottom message bar: the answer of a check for updates, one at a time.
     var message by remember { mutableStateOf<BarMessage?>(null) }
-    SettingsFrame(stringResource(R.string.settings_title), bar = { MessageBar(message, onDismiss = { message = null }) }, barShowing = message != null) {
+    // The bar's buttons come right after the updates row in the keyboard's order.
+    val order = remember { BarFocusOrder() }
+    SettingsFrame(stringResource(R.string.settings_title), bar = { MessageBar(message, onDismiss = { message = null }, order = order) }, barShowing = message != null) {
         SectionLabel(stringResource(R.string.about_section))
         RowsCard {
             AboutHeader(version)
@@ -71,7 +74,7 @@ fun SettingsScreen(onLicenses: () -> Unit) {
             RowDivider()
             SettingsRow(Icons.Outlined.Gavel, stringResource(R.string.about_license), stringResource(R.string.about_license_summary), RowGoes.BROWSER) { open(Links.LICENSE) }
             RowDivider()
-            UpdatesRow(version, onAnswer = { message = it })
+            UpdatesRow(version, onAnswer = { message = it }, order = order, barShowing = message != null)
             RowDivider()
             SettingsRow(Icons.AutoMirrored.Outlined.HelpOutline, stringResource(R.string.about_help), stringResource(R.string.about_help_summary), RowGoes.BROWSER) { open(Links.HELP) }
             RowDivider()

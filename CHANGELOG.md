@@ -16,7 +16,6 @@ All notable changes to Bookmend are recorded here. The format follows
 - While the weekly check is on and Bookmend's notifications are off, the note under the row now
   says so every time, not only once Android stops asking: with Allow notifications while Android would
   still ask, and Open Settings once it won't.
-
 - The weekly update check waits for a network connection instead of failing offline until the next
   week, and its first check comes about a week after the switch is turned on, never at once. It
   needs the network-state permission, which Android grants without asking.
@@ -27,6 +26,15 @@ All notable changes to Bookmend are recorded here. The format follows
 ### Fixed
 
 - A job scheduler that refuses the weekly check's schedule no longer stops Bookmend from opening.
+- The weekly switch's end lines up with the other rows' trailing icons, instead of reaching about
+  4 dp past them.
+- With the message bar showing, its buttons (View release, then Close) are the next Tab stops after
+  Check for updates, before the switch. The bar never takes focus when it appears, and closing it
+  from the keyboard puts focus back on Check for updates.
+- Bookmend decides that notifications were refused for good from Android's answer to its own
+  request, not from a guess. Allowed and later taken back, or a first question closed with Back,
+  Android still asks: Bookmend now shows the sentence and Allow notifications there, instead of Open
+  Settings. This applies to the weekly check and to the notification question before a write.
 
 ## [0.1.0] - 2026-11-29
 

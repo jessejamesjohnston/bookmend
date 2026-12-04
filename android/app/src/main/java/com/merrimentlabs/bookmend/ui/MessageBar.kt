@@ -24,6 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.AccessibilityManager
 import androidx.compose.ui.platform.LocalAccessibilityManager
@@ -41,23 +44,46 @@ import kotlinx.coroutines.delay
 data class BarMessage(val text: String, val actionLabel: String? = null, val onAction: (() -> Unit)? = null, val id: Long = System.nanoTime())
 
 /**
+ * Where the bar's controls sit in the keyboard's order: right after the control that asked
+ * ([origin]), and before the one that follows it on the page ([then]). Focus goes back to [origin]
+ * when the bar closes while one of its controls has focus.
+ */
+class BarFocusOrder {
+    val origin = FocusRequester()
+    val then = FocusRequester()
+    /** The bar's first control (its action, or Close), and its last (Close). */
+    val first = FocusRequester()
+    val last = FocusRequester()
+}
+
+/**
  * The app's bottom message bar: a snackbar drawn inside the app's own layout, never a system toast.
  *
  * - It shows for Android's recommended time for its content ([barTimeoutMillis]): longer when the
  *   person asked Android for more time to act, and longer with an action than without.
  * - It is announced to screen readers when it appears.
  * - Its action and its Close button are focusable, so a keyboard reaches them while it shows, and
- *   it stays while either has focus.
+ *   it stays while either has focus. With [order] they are the next Tab stops after the control
+ *   that asked, and focus goes back to that control when the bar closes. It never takes focus
+ *   when it appears.
  * - A new message replaces the one showing.
  *
  * The caller places it above the system bars and inside its content column.
  */
 @Composable
-fun MessageBar(message: BarMessage?, onDismiss: () -> Unit, modifier: Modifier = Modifier) {
+fun MessageBar(message: BarMessage?, onDismiss: () -> Unit, modifier: Modifier = Modifier, order: BarFocusOrder? = null) {
     if (message == null) return
     val accessibility = LocalAccessibilityManager.current
     var focused by remember(message.id) { mutableStateOf(false) }
     val timeout = barTimeoutMillis(accessibility, hasAction = message.actionLabel != null)
+    // Closed from the keyboard: focus goes back to the control that asked, not to the page's top.
+    fun close() {
+        if (focused) order?.let { runCatching { it.origin.requestFocus() } }
+        onDismiss()
+    }
+    val hasAction = message.actionLabel != null && message.onAction != null
+    val first = if (order == null) Modifier else Modifier.focusRequester(order.first).focusProperties { previous = order.origin }
+    val last = if (order == null) Modifier else Modifier.focusRequester(order.last).focusProperties { next = order.then }
     LaunchedEffect(message.id, focused) {
         // While the person is on the bar with the keyboard, it waits for them.
         if (focused) return@LaunchedEffect
@@ -74,13 +100,13 @@ fun MessageBar(message: BarMessage?, onDismiss: () -> Unit, modifier: Modifier =
             Text(message.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
             if (message.actionLabel != null && message.onAction != null) {
                 TextButton(
-                    onClick = { message.onAction.invoke(); onDismiss() },
-                    modifier = Modifier.heightIn(min = 48.dp).focusRing(CircleShape)
+                    onClick = { message.onAction.invoke(); close() },
+                    modifier = first.heightIn(min = 48.dp).focusRing(CircleShape)
                 ) {
                     Text(message.actionLabel, color = MaterialTheme.colorScheme.inversePrimary)
                 }
             }
-            IconButton(onClick = onDismiss, modifier = Modifier.focusRing(CircleShape)) {
+            IconButton(onClick = ::close, modifier = (if (hasAction) last else first.then(last)).focusRing(CircleShape)) {
                 Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.action_close))
             }
         }
