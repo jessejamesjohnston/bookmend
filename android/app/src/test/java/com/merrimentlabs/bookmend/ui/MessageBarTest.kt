@@ -69,14 +69,27 @@ class MessageBarTest {
     private fun shown(text: String) = compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
 
     @Test
-    fun aMessageWithoutAnActionLastsAndroidsRecommendedShortTime() {
+    fun aMessageWithoutAnActionLastsSixSeconds() {
         show()
         post(BarMessage("You have the latest version"))
         compose.mainClock.advanceTimeByFrame()
-        compose.mainClock.advanceTimeBy(3_500)
-        assertTrue(shown("You have the latest version"))
+        compose.mainClock.advanceTimeBy(5_500)
+        assertTrue("still shown at 5.5 s", shown("You have the latest version"))
         compose.mainClock.advanceTimeBy(1_000)
-        assertTrue("gone after the 4 seconds Android recommends for text", !shown("You have the latest version"))
+        assertTrue("gone after 6 seconds", !shown("You have the latest version"))
+        assertEquals(6_000L, barTimeoutMillis(null, hasAction = false))
+        assertEquals(18_000L, barTimeoutMillis(slower, hasAction = false))
+    }
+
+    @Test
+    fun aMessageWithAnActionLastsTenSeconds() {
+        show()
+        post(BarMessage("Version 9.0.0 is available", "View release", { actions++ }))
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(9_500)
+        assertTrue("still shown at 9.5 s", shown("Version 9.0.0 is available"))
+        compose.mainClock.advanceTimeBy(1_000)
+        assertTrue("gone after 10 seconds", !shown("Version 9.0.0 is available"))
     }
 
     @Test

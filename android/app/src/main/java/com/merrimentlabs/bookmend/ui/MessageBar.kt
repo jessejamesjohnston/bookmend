@@ -89,13 +89,13 @@ fun MessageBar(message: BarMessage?, onDismiss: () -> Unit, modifier: Modifier =
 
 /**
  * How long a bar shows: Android's recommended timeout (the person's "time to take action" setting)
- * for a bar of text with a Close icon, and controls when it has an action, from Material's short
- * (4 seconds) and long (10 seconds) durations.
+ * for a bar of text with a Close icon, and controls when it has an action, from the house's
+ * durations: 6 seconds for a plain answer, 10 seconds with an action (rule 35).
  */
 internal fun barTimeoutMillis(accessibility: AccessibilityManager?, hasAction: Boolean): Long {
     val base = if (hasAction) LONG_MS else SHORT_MS
     return accessibility?.calculateRecommendedTimeoutMillis(base, containsIcons = true, containsText = true, containsControls = hasAction) ?: base
 }
 
-private const val SHORT_MS = 4_000L
+private const val SHORT_MS = 6_000L
 private const val LONG_MS = 10_000L

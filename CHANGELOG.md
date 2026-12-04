@@ -4,6 +4,30 @@ All notable changes to Bookmend are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
 `versionName`. Builds made before 0.1.0 were private tests and were not published.
 
+## [0.1.1] - 2026-12-04
+
+### Changed
+
+- The weekly update check asks GitHub nothing while its notification can't be shown: notifications
+  off for Bookmend, or only its App updates notifications turned off. A newer version found later is
+  announced once they are back on.
+- Turning on the weekly check and leaving Settings without Not now or Continue brings the
+  notification sentence back on the next visit, while the switch is on and Android would still ask.
+- While the weekly check is on and Bookmend's notifications are off, the note under the row now
+  says so every time, not only once Android stops asking: with Allow notifications while Android would
+  still ask, and Open Settings once it won't.
+
+- The weekly update check waits for a network connection instead of failing offline until the next
+  week, and its first check comes about a week after the switch is turned on, never at once. It
+  needs the network-state permission, which Android grants without asking.
+- The message bar stays up 6 seconds for a plain answer and 10 seconds when it offers an action
+  such as View release (longer if you asked Android for more time to act), so it can be read and
+  closed.
+
+### Fixed
+
+- A job scheduler that refuses the weekly check's schedule no longer stops Bookmend from opening.
+
 ## [0.1.0] - 2026-11-29
 
 The first public release.
@@ -63,4 +87,5 @@ The first public release.
 - A drive's size that couldn't be read says so, and selecting it reads again. The erase sheet
   opens only for a drive whose size was read.
 
+[0.1.1]: https://github.com/jessejamesjohnston/bookmend/releases/tag/v0.1.1
 [0.1.0]: https://github.com/jessejamesjohnston/bookmend/releases/tag/v0.1.0

@@ -27,13 +27,19 @@ import kotlinx.coroutines.launch
  * The opt-in weekly check (Settings, About, off by default). Scheduled only while the switch is
  * on; turning it off cancels the job, so with the switch off Bookmend never asks GitHub on its own.
  *
- * It uses Android's own job scheduler. The job survives a restart (RECEIVE_BOOT_COMPLETED) and
- * waits for a battery that isn't low. It asks for no network: that would need
- * ACCESS_NETWORK_STATE, and a week's check that finds no connection simply waits for next week.
+ * It uses Android's own job scheduler. The job survives a restart (RECEIVE_BOOT_COMPLETED), waits
+ * for a battery that isn't low, and waits for a network connection (ACCESS_NETWORK_STATE, which
+ * Android requires for that), so a week's check doesn't run offline and fail.
  */
 object WeeklyUpdateCheck {
     const val JOB_ID = 4301
     val INTERVAL_MS: Long = TimeUnit.DAYS.toMillis(7)
+
+    /**
+     * The window at the end of each week in which the job may run. Without it the window is the
+     * whole week, and Android may run the first check minutes after the switch is turned on.
+     */
+    val FLEX_MS: Long = TimeUnit.DAYS.toMillis(1)
 
     /**
      * Puts the schedule in line with the switch, as stored: at app start and after an update, since
@@ -42,33 +48,45 @@ object WeeklyUpdateCheck {
      */
     fun syncWithSwitch(context: Context) = sync(context, UpdatePrefs(context).weekly)
 
-    /** Schedules the weekly job when [enabled], cancels it otherwise. */
+    /**
+     * Schedules the weekly job when [enabled], cancels it otherwise. Never throws: it runs as the app
+     * opens, and a scheduler that refuses must not stop that; the next start tries again.
+     */
     fun sync(context: Context, enabled: Boolean) {
+        runCatching { syncOrThrow(context, enabled) }
+            .onFailure { android.util.Log.w("UpdateCheck", "Couldn't schedule the weekly check", it) }
+    }
+
+    private fun syncOrThrow(context: Context, enabled: Boolean) {
         val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
         if (!enabled) {
             scheduler.cancel(JOB_ID)
             return
         }
-        // Scheduled once; switching on again keeps the week already counting.
-        if (scheduler.getPendingJob(JOB_ID) != null) return
+        // Scheduled once; switching on again keeps the week already counting. A job scheduled by an
+        // earlier version (no network requirement, a whole-week window) is replaced (same id); only
+        // this version's job has the one-day window.
+        if (scheduler.getPendingJob(JOB_ID)?.flexMillis == FLEX_MS) return
         val job = JobInfo.Builder(JOB_ID, ComponentName(context, UpdateCheckJob::class.java))
-            .setPeriodic(INTERVAL_MS)
+            .setPeriodic(INTERVAL_MS, FLEX_MS)
             .setPersisted(true)
             .setRequiresBatteryNotLow(true)
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
             .build()
         scheduler.schedule(job)
     }
 
     /**
      * One weekly check: a newer version posts one quiet notification that opens the release page,
-     * once per version. Without the notification permission nothing is shown, and the version
-     * stays unannounced so a later week tells the person once notifications are allowed.
+     * once per version. When no notification can be shown (no permission, notifications off for the
+     * app, or the "App updates" channel blocked) it asks GitHub nothing, and the version stays
+     * unannounced so a later week tells the person once notifications are allowed.
      *
      * @return The version announced, or null.
      */
     suspend fun run(context: Context, checker: UpdateChecker): String? {
         val prefs = UpdatePrefs(context)
-        if (!prefs.weekly) return null
+        if (!prefs.weekly || !canNotify(context)) return null
         val installed = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: return null
         val found = checker.check(installed) as? UpdateCheckResult.Available ?: return null
         if (prefs.lastAnnounced == found.version || !notify(context, found.version)) return null
@@ -76,12 +94,27 @@ object WeeklyUpdateCheck {
         return found.version
     }
 
-    private fun notify(context: Context, version: String): Boolean {
+    /**
+     * The app's notifications are on: the permission (Android 13 and newer) and the app-level switch.
+     * Settings shows its note from this alone; a blocked channel only stops the weekly job.
+     */
+    internal fun appNotificationsOn(context: Context): Boolean {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
             android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU
         ) return false
+        return context.getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == true
+    }
+
+    /** A notification would show: the app's notifications are on and the "App updates" channel isn't blocked. */
+    private fun canNotify(context: Context): Boolean {
+        if (!appNotificationsOn(context)) return false
         val manager = context.getSystemService(NotificationManager::class.java) ?: return false
-        if (!manager.areNotificationsEnabled()) return false
+        // The channel exists once a version was announced; the person may have blocked it since.
+        return manager.getNotificationChannel(CHANNEL)?.importance != NotificationManager.IMPORTANCE_NONE
+    }
+
+    private fun notify(context: Context, version: String): Boolean {
+        val manager = context.getSystemService(NotificationManager::class.java) ?: return false
         if (manager.getNotificationChannel(CHANNEL) == null) {
             manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.update_notification_channel), NotificationManager.IMPORTANCE_LOW))
         }

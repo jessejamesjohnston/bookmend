@@ -196,6 +196,7 @@
     <string name="flash_time_estimating">Estimating time left…</string>
     <string name="flash_notifications_off">Notifications are off, so you can follow the write only here</string>
     <string name="action_open_settings">Open Settings</string>
+    <string name="action_allow_notifications">Allow notifications</string>
     <string name="flash_keep_plugged">Keep the drive plugged in. You can leave Bookmend, and it keeps going.</string>
     <string name="flash_verified_chip">Matches Google\'s checksum</string>
     <string name="flash_download_verified_chip">Download matches Google\'s checksum</string>

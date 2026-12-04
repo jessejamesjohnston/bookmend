@@ -10,7 +10,6 @@ import com.merrimentlabs.bookmend.update.UpdateChecker
 import com.merrimentlabs.bookmend.update.UpdatePrefs
 import com.merrimentlabs.bookmend.update.WeeklyUpdateCheck
 import android.Manifest
-import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.provider.Settings
@@ -42,7 +41,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
 
@@ -55,9 +53,10 @@ import kotlinx.coroutines.launch
  * person presses the row or turns the switch on.
  *
  * Turning the switch on asks for the notification permission the way the house asks (rule 17): one
- * sentence of why with "Not now" and "Continue", and Android's question only from Continue. Once
- * notifications are off for good, a note says a new version won't be announced, with Open
- * Settings (rule 18). Nothing is ever installed by the app: Android asks the person to confirm any
+ * sentence of why with "Not now" and "Continue", and Android's question only from Continue.
+ * Whenever the switch is on, the sentence isn't showing and the app's notifications are off, a note says
+ * a new version won't be announced (rule 18): with "Allow notifications" while Android would still
+ * ask, and "Open Settings" once it won't. Nothing is ever installed by the app: Android asks the person to confirm any
  * app installed from outside a store.
  */
 @Composable
@@ -67,14 +66,19 @@ internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit) {
     val scope = rememberCoroutineScope()
     var weekly by remember { mutableStateOf(prefs.weekly) }
     var checking by remember { mutableStateOf(false) }
-    var asking by rememberSaveable { mutableStateOf(false) }
+    // A sentence left unanswered on an earlier visit shows again while Android would still ask.
+    var asking by rememberSaveable { mutableStateOf(prefs.weekly && prefs.askPending && NotificationAsk.androidWillAsk(context)) }
     var notificationsOff by remember { mutableStateOf(false) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-        asking = false
-        notificationsOff = notificationsOff(context)
+    var canAsk by remember { mutableStateOf(false) }
+    // The note follows the app's notifications now; a blocked "App updates" channel shows no note.
+    fun refreshNote() {
+        notificationsOff = weekly && !asking && !WeeklyUpdateCheck.appNotificationsOn(context)
+        canAsk = NotificationAsk.androidWillAsk(context)
     }
+    fun answered() { asking = false; prefs.askPending = false; refreshNote() }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { answered() }
     LifecycleResumeEffect(weekly) {
-        notificationsOff = weekly && !asking && notificationsOff(context) && !NotificationAsk.androidWillAsk(context)
+        refreshNote()
         onPauseOrDispose {}
     }
 
@@ -100,7 +104,8 @@ internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit) {
             prefs.weekly = on
             WeeklyUpdateCheck.sync(context, on)
             asking = on && NotificationAsk.androidWillAsk(context)
-            notificationsOff = on && !asking && notificationsOff(context)
+            prefs.askPending = asking
+            refreshNote()
         },
         onClick = {
             // Once per press: a second press while a check runs does nothing.
@@ -126,14 +131,24 @@ internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit) {
     )
     if (asking) {
         PermissionAsk(
-            onNotNow = { asking = false },
+            onNotNow = { answered() },
             onContinue = {
                 NotificationAsk.recordAsked(context)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) else asking = false
+                prefs.askPending = false
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) else answered()
             },
         )
     } else if (notificationsOff) {
-        NotificationsOffNote()
+        NotificationsOffNote(
+            canAsk = canAsk,
+            onAllow = {
+                // Shown only while Android would ask, which is Android 13 and newer.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    NotificationAsk.recordAsked(context)
+                    launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
+            },
+        )
     }
 }
 
@@ -149,9 +164,12 @@ private fun PermissionAsk(onNotNow: () -> Unit, onContinue: () -> Unit) {
     }
 }
 
-/** Once notifications are off for good: what won't happen, and the way to Android's Settings (rule 18). */
+/**
+ * While the app's notifications are off: what won't happen, then Android's question when it would still
+ * ask ([canAsk]), or the way to Android's Settings once it won't (rule 18).
+ */
 @Composable
-private fun NotificationsOffNote() {
+private fun NotificationsOffNote(canAsk: Boolean, onAllow: () -> Unit) {
     val context = LocalContext.current
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -165,12 +183,15 @@ private fun NotificationsOffNote() {
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(
-                modifier = Modifier.focusRing(CircleShape),
-                onClick = { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
-            ) { Text(stringResource(R.string.action_open_settings)) }
+            if (canAsk) {
+                TextButton(modifier = Modifier.focusRing(CircleShape), onClick = onAllow) { Text(stringResource(R.string.action_allow_notifications)) }
+            } else {
+                TextButton(
+                    modifier = Modifier.focusRing(CircleShape),
+                    onClick = { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
+                ) { Text(stringResource(R.string.action_open_settings)) }
+            }
         }
     }
 }
 
-private fun notificationsOff(context: Context) = !NotificationManagerCompat.from(context).areNotificationsEnabled()

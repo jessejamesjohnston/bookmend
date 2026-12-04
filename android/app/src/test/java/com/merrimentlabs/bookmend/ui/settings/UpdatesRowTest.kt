@@ -10,11 +10,19 @@ import com.merrimentlabs.bookmend.update.UpdateChecker
 import com.merrimentlabs.bookmend.update.UpdatePrefs
 import com.merrimentlabs.bookmend.update.WeeklyUpdateCheck
 import android.Manifest
+import android.app.Activity
 import android.app.Application
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.job.JobScheduler
+import android.content.pm.PackageManager
 import android.content.Intent
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.state.ToggleableState
@@ -65,12 +73,25 @@ class UpdatesRowTest {
     @Before fun fakeGitHub() { UpdateChecker.factory = { github.checker } }
     @After fun realGitHub() { UpdateChecker.factory = { UpdateChecker() } }
 
+    private var visible by mutableStateOf(true)
+
     private fun openSettings() {
         val wizard = WizardViewModel(SavedStateHandle(), RecoveryRepository(CatalogFetcher { throw IOException("offline") }, Dispatchers.Unconfined))
-        compose.setContent { BookmendTheme { Surface { RecoveryApp(wizard = wizard) } } }
+        compose.setContent { BookmendTheme { Surface { if (visible) RecoveryApp(wizard = wizard) } } }
         compose.onNode(hasContentDescription("Settings")).performClick()
         compose.waitForIdle()
     }
+
+    /** Leaves the app's screens and comes back to Settings: nothing the page remembered survives, only what is stored. */
+    private fun visitAgain() {
+        compose.runOnIdle { visible = false }
+        compose.waitForIdle()
+        compose.runOnIdle { visible = true }
+        compose.onNode(hasContentDescription("Settings")).performClick()
+        compose.waitForIdle()
+    }
+
+    private val ask = "Bookmend tells you about a new version with a notification. Allow notifications so it can show."
 
     private fun switch() = compose.onNode(hasContentDescription("Check weekly") and hasClickAction())
     private fun checkNow() = compose.onNode(hasContentDescription("Check for updates, ", substring = true) and hasClickAction())
@@ -118,6 +139,142 @@ class UpdatesRowTest {
         compose.onNodeWithText("Not now").performScrollTo().performClick()
         assertNull(shadowOf(compose.activity).lastRequestedPermission)
         assertTrue(UpdatePrefs(app).weekly)
+    }
+
+    @Test
+    fun aSentenceLeftUnansweredShowsAgainOnTheNextVisit() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        compose.onNodeWithText(ask).assertExists()
+        visitAgain()
+        switch().performScrollTo()
+        compose.onNodeWithText(ask).assertExists()
+        compose.onNodeWithText("Continue").performScrollTo().performClick()
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), shadowOf(compose.activity).lastRequestedPermission?.requestedPermissions?.toList())
+    }
+
+    @Test
+    fun afterNotNowTheSentenceDoesNotComeBack() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        compose.onNodeWithText("Not now").performScrollTo().performClick()
+        visitAgain()
+        switch().performScrollTo()
+        compose.onNodeWithText(ask).assertDoesNotExist()
+    }
+
+    @Test
+    fun anUnansweredSentenceStaysAwayOnceAndroidWouldNotAsk() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        visitAgain()
+        switch().performScrollTo()
+        compose.onNodeWithText(ask).assertDoesNotExist()
+    }
+
+    @Test
+    fun anUnansweredSentenceStaysAwayOnceTheSwitchIsOff() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        UpdatePrefs(app).weekly = false
+        visitAgain()
+        switch().performScrollTo()
+        compose.onNodeWithText(ask).assertDoesNotExist()
+    }
+
+    private val note = "Notifications are off, so a new version won't be announced"
+
+    /** Answers Android's last notification question, as the person would. */
+    private fun answer(granted: Boolean, androidAsksAgain: Boolean = false) {
+        val request = shadowOf(compose.activity).lastRequestedPermission!!
+        if (granted) shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        shadowOf(app.packageManager).setShouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS, androidAsksAgain)
+        val result = if (granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED
+        val data = Intent()
+            .putExtra(ActivityResultContracts.RequestMultiplePermissions.EXTRA_PERMISSIONS, request.requestedPermissions)
+            .putExtra(ActivityResultContracts.RequestMultiplePermissions.EXTRA_PERMISSION_GRANT_RESULTS, intArrayOf(result))
+        compose.runOnIdle { compose.activity.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, data) }
+        compose.waitForIdle()
+    }
+
+    private fun noteSays(action: String) {
+        switch().performScrollTo()
+        compose.onNodeWithText(note).assertExists()
+        compose.onNodeWithText(action).assertExists()
+    }
+
+    @Test
+    fun aSingleRefusalShowsTheNoteWithAllowNotifications() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        compose.onNodeWithText("Continue").performScrollTo().performClick()
+        answer(granted = false, androidAsksAgain = true)
+        noteSays("Allow notifications")
+        compose.onNodeWithText("Open Settings").assertDoesNotExist()
+        val asked = shadowOf(compose.activity).lastRequestedPermission
+        compose.onNodeWithText("Allow notifications").performScrollTo().performClick()
+        assertTrue("Android's question opens again, directly", shadowOf(compose.activity).lastRequestedPermission !== asked)
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), shadowOf(compose.activity).lastRequestedPermission?.requestedPermissions?.toList())
+    }
+
+    @Test
+    fun notNowShowsTheNoteWithAllowNotifications() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        compose.onNodeWithText("Not now").performScrollTo().performClick()
+        noteSays("Allow notifications")
+    }
+
+    @Test
+    fun notificationsTurnedOffLaterShowTheNoteWithOpenSettings() {
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        openSettings()
+        switch().performScrollTo().performClick()
+        compose.onNodeWithText(ask).assertDoesNotExist()
+        compose.onNodeWithText(note).assertDoesNotExist()
+        shadowOf(app.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(false)
+        visitAgain()
+        noteSays("Open Settings")
+    }
+
+    @Test
+    fun onlyTheUpdatesChannelBlockedShowsNoNote() {
+        // The note follows the app's notifications only (as in the other apps); the channel stops just the weekly job.
+        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        app.getSystemService(NotificationManager::class.java)
+            .createNotificationChannel(NotificationChannel(WeeklyUpdateCheck.CHANNEL, "App updates", NotificationManager.IMPORTANCE_NONE))
+        openSettings()
+        switch().performScrollTo().performClick()
+        compose.onNodeWithText(ask).assertDoesNotExist()
+        compose.onNodeWithText(note).assertDoesNotExist()
+    }
+
+    @Test
+    fun refusedForGoodShowsTheNoteWithOpenSettings() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        compose.onNodeWithText("Continue").performScrollTo().performClick()
+        answer(granted = false, androidAsksAgain = false)
+        noteSays("Open Settings")
+        compose.onNodeWithText("Allow notifications").assertDoesNotExist()
+    }
+
+    @Test
+    fun allowingClearsTheNote() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        compose.onNodeWithText("Not now").performScrollTo().performClick()
+        compose.onNodeWithText("Allow notifications").performScrollTo().performClick()
+        answer(granted = true)
+        compose.onNodeWithText(note).assertDoesNotExist()
+    }
+
+    @Test
+    fun withTheSwitchOffThereIsNoNote() {
+        openSettings()
+        switch().performScrollTo()
+        compose.onNodeWithText(note).assertDoesNotExist()
     }
 
     @Test

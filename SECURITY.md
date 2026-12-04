@@ -15,7 +15,9 @@ write, and what it writes:
 - The update check. Apart from Google's download server, Bookmend contacts one address:
   `https://api.github.com/repos/jessejamesjohnston/bookmend/releases/latest`, an unauthenticated
   GET with no redirects followed, only when the person selects Check for updates or has turned on
-  the weekly check (off by default). It reads only the release's tag to compare versions. The release
+  the weekly check (off by default) and its notification could be shown. Connecting and each read
+  time out after 15 seconds, a 30-second deadline from the start is checked between reads of the
+  answer's body, and at most 64 KB of it is read. There is no hard total. It reads only the release's tag to compare versions. The release
   page opens only when the person chooses View release (or the weekly notification); its address
   is built from the repository's own, never taken from the answer, and nothing is downloaded or
   installed.

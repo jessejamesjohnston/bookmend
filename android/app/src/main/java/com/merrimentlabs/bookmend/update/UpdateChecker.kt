@@ -42,7 +42,11 @@ sealed interface UpdateCheckResult {
  * @param open Opens one connection; tests pass a fake.
  */
 class UpdateChecker(
-    /** The whole check's limit, the answer's body included; tests shorten it. */
+    /**
+     * The deadline for reading the answer's body, counted from the start of the check and tested
+     * between reads; tests shorten it. Connecting and the response headers are bounded only by the
+     * connection's own timeouts.
+     */
     private val totalMillis: Long = TOTAL_MS,
     private val open: (String) -> HttpURLConnection = { URL(it).openConnection() as HttpURLConnection },
 ) {
@@ -119,7 +123,10 @@ class UpdateChecker(
         /** The most of an answer read; the real one is a few kilobytes. */
         const val MAX_ANSWER_BYTES = 64 * 1024
 
-        /** The whole check's limit beyond the connection's own timeouts. */
+        /**
+         * The body's deadline from the start of the check, tested between reads. It is not a hard
+         * total: connecting and each socket read are bounded by [TIMEOUT_MS] apiece.
+         */
         private const val TOTAL_MS = 30_000L
         private const val TIMEOUT_MS = 15_000
         private const val USER_AGENT = "Bookmend"

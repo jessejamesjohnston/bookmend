@@ -32,6 +32,7 @@ class ManifestTest {
         val permissions = xml("src/main/AndroidManifest.xml").getElementsByTagName("uses-permission")
         val names = (0 until permissions.length).map { (permissions.item(it) as Element).getAttributeNS(android, "name") }
         assertTrue("the manifest's permissions were read", "android.permission.INTERNET" in names)
-        assertFalse("nothing reads the network state", "android.permission.ACCESS_NETWORK_STATE" in names)
+        // The weekly update check's job waits for a network; Android requires this for that constraint.
+        assertTrue("the weekly job's network constraint", "android.permission.ACCESS_NETWORK_STATE" in names)
     }
 }

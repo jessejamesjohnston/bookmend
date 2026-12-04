@@ -2,12 +2,18 @@ package com.merrimentlabs.bookmend.update
 
 import android.Manifest
 import android.app.Application
+import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.job.JobInfo
 import android.app.job.JobScheduler
+import android.content.ComponentName
+import android.content.Context
+import android.content.ContextWrapper
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -27,16 +33,33 @@ class WeeklyUpdateCheckTest {
     @Before fun allowNotifications() = shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
 
     @Test
-    fun onItIsAWeeklyJobThatSurvivesARestartAndWaitsForBattery() {
+    fun onItIsAWeeklyJobThatSurvivesARestartAndWaitsForBatteryAndANetwork() {
         WeeklyUpdateCheck.sync(app, true)
         val job = scheduler.getPendingJob(WeeklyUpdateCheck.JOB_ID)!!
         assertTrue(job.isPeriodic)
         assertEquals(7L * 24 * 60 * 60 * 1000, job.intervalMillis)
         assertTrue("survives a restart", job.isPersisted)
         assertTrue("waits for a battery that isn't low", job.isRequireBatteryNotLow)
-        // A network constraint would need ACCESS_NETWORK_STATE; a week with no connection waits for the next.
-        assertNull(job.requiredNetwork)
+        assertNotNull("waits for any connection", job.requiredNetwork)
+        // The run window is the week's last day, so turning the switch on never checks at once.
+        assertEquals(24L * 60 * 60 * 1000, job.flexMillis)
         assertEquals(UpdateCheckJob::class.java.name, job.service.className)
+    }
+
+    @Test
+    fun aJobFromAnEarlierVersionWithoutTheNetworkIsReplaced() {
+        // 0.1.0 scheduled the job with no network requirement.
+        val old = JobInfo.Builder(WeeklyUpdateCheck.JOB_ID, ComponentName(app, UpdateCheckJob::class.java))
+            .setPeriodic(WeeklyUpdateCheck.INTERVAL_MS).setPersisted(true).setRequiresBatteryNotLow(true).build()
+        scheduler.schedule(old)
+        UpdatePrefs(app).weekly = true
+        WeeklyUpdateCheck.syncWithSwitch(app)
+        val job = scheduler.getPendingJob(WeeklyUpdateCheck.JOB_ID)!!
+        assertNotNull("now waits for a connection", job.requiredNetwork)
+        assertEquals(WeeklyUpdateCheck.FLEX_MS, job.flexMillis)
+        assertTrue(job.isPeriodic && job.isPersisted)
+        assertEquals(7L * 24 * 60 * 60 * 1000, job.intervalMillis)
+        assertEquals(1, scheduler.allPendingJobs.size)
     }
 
     @Test
@@ -81,7 +104,44 @@ class WeeklyUpdateCheckTest {
         shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val github = FakeGitHub(body = """{"tag_name":"v9.0.0"}""")
         assertNull(runBlocking { WeeklyUpdateCheck.run(app, github.checker) })
+        assertTrue("nothing was contacted", github.asked.isEmpty())
         assertFalse(UpdatePrefs(app).lastAnnounced == "9.0.0")
         assertTrue(notifications.allNotifications.isEmpty())
+    }
+
+    @Test
+    fun notificationsOffForTheAppAskNothing() {
+        UpdatePrefs(app).weekly = true
+        notifications.setNotificationsEnabled(false)
+        val github = FakeGitHub(body = """{"tag_name":"v9.0.0"}""")
+        assertNull(runBlocking { WeeklyUpdateCheck.run(app, github.checker) })
+        assertTrue("nothing was contacted", github.asked.isEmpty())
+        assertNull(UpdatePrefs(app).lastAnnounced)
+    }
+
+    @Test
+    fun aBlockedUpdatesChannelAsksNothingAndAnnouncesNothing() {
+        UpdatePrefs(app).weekly = true
+        val manager = app.getSystemService(NotificationManager::class.java)
+        manager.createNotificationChannel(NotificationChannel(WeeklyUpdateCheck.CHANNEL, "App updates", NotificationManager.IMPORTANCE_NONE))
+        val github = FakeGitHub(body = """{"tag_name":"v9.0.0"}""")
+        assertNull(runBlocking { WeeklyUpdateCheck.run(app, github.checker) })
+        assertTrue("nothing was contacted", github.asked.isEmpty())
+        assertNull("the version waits to be announced", UpdatePrefs(app).lastAnnounced)
+        assertTrue(notifications.allNotifications.isEmpty())
+    }
+
+    @Test
+    fun aSchedulerThatThrowsNeverStopsTheCaller() {
+        // sync runs as the app opens; a refusing scheduler must not stop that.
+        val refusing = object : ContextWrapper(app) {
+            override fun getApplicationContext() = this
+            override fun getSystemService(name: String): Any? =
+                if (name == Context.JOB_SCHEDULER_SERVICE) throw IllegalStateException("scheduler refused") else super.getSystemService(name)
+        }
+        UpdatePrefs(app).weekly = true
+        WeeklyUpdateCheck.syncWithSwitch(refusing)
+        WeeklyUpdateCheck.sync(refusing, false)
+        assertNull(scheduler.getPendingJob(WeeklyUpdateCheck.JOB_ID))
     }
 }
