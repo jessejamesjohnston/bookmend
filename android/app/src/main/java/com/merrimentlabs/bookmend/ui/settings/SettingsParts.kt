@@ -48,9 +48,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /*
- * The family's Settings page, in its numbers (house rules 8 to 11): one centered column at most
- * 720dp wide including its side padding, with its own top bar, section labels above cards of rows,
- * and rows with an icon, a title and subtitle, and a sign of where they go.
+ * The Settings page as every Merriment Labs app lays it out: one centered column at most 720dp
+ * wide including its side padding, with its own top bar, section labels above cards of rows, and
+ * rows with an icon, a title and subtitle, and a sign of where they go.
  */
 
 /** The column's widest, its side padding included. */

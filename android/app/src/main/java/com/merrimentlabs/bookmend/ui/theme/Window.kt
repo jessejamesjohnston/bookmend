@@ -10,10 +10,10 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.drawable.toDrawable
 
 /**
- * Paints the window and its laptop caption bar in [color] (house rule 4): the caption is
- * transparent over the app's own top bar, with caption buttons dark on a light color and light on
- * a dark one, and the task carries [label] and the same color. Called again whenever the color
- * changes, as it does between light and dark. The same shape as Tackboard's.
+ * Paints the window and its laptop caption bar in [color]: the caption is transparent over the
+ * app's own top bar, with caption buttons dark on a light color and light on a dark one, and the
+ * task carries [label] and the same color. Called again whenever the color changes, as it does
+ * between light and dark.
  */
 fun Activity.paintWindow(color: Color, label: String) {
     val argb = color.toArgb()

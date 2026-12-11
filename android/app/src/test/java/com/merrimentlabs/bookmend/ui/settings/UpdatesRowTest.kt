@@ -136,7 +136,7 @@ class UpdatesRowTest {
         assertTrue(UpdatePrefs(app).weekly)
         assertNotNull(scheduler.getPendingJob(WeeklyUpdateCheck.JOB_ID))
         assertTrue("switching on asks GitHub nothing by itself", github.asked.isEmpty())
-        // Rule 17: one sentence of why, then Not now and Continue; Android's question only from Continue.
+        // One sentence of why, then Not now and Continue; Android's question only from Continue.
         compose.onNodeWithText("Bookmend tells you about a new version with a notification. Allow notifications so it can show.").assertExists()
         assertNull(shadowOf(compose.activity).lastRequestedPermission)
         compose.onNodeWithText("Continue").performScrollTo().performClick()

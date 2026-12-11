@@ -21,7 +21,7 @@ val Figtree = FontFamily(figtree(400), figtree(500), figtree(600), figtree(700),
 
 /**
  * Material 3's scale, Expressive styles included, set in Figtree, with the
- * family's numbers for the roles it names (house rule 24): step title 28/34
+ * sizes the Merriment Labs apps share for these roles: step title 28/34
  * SemiBold, top-bar title 22/28 SemiBold, section label 14/20 SemiBold, row
  * title 16/22 Medium, body 16/24, supporting 14/20, button 15/20 SemiBold and
  * fine print 12/16. The rest stay Material's.

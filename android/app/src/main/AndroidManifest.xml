@@ -36,7 +36,7 @@
             android:launchMode="singleTop"
             android:resizeableActivity="true"
             android:theme="@style/Theme.Bookmend.Starting">
-            <!-- The family's window on a laptop (house rule 1): opens at 1040 x 700 dp, never maximized. -->
+            <!-- The window on a laptop, as every Merriment Labs app opens: 1040 x 700 dp, never maximized. -->
             <layout
                 android:defaultWidth="1040dp"
                 android:defaultHeight="700dp"

@@ -95,7 +95,7 @@ fun RecoveryApp(
 
     Scaffold(
         topBar = {
-            // Settings and its notices page carry their bar inside their own centered column (house rule 8).
+            // Settings and its notices page carry their bar inside their own centered column.
             if (route != Route.Settings && route != Route.Licenses) {
                 WizardTopBar(
                     route = route,

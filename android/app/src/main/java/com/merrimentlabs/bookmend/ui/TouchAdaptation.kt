@@ -18,7 +18,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /**
- * Whether the way this person touches has been changed, so a press held for a second and a half is
+ * Whether the way this person touches has been changed, so a press held for more than a second is
  * not a fair thing to ask. Then the hold that confirms an erase is replaced by an ordinary button
  * and a confirmation dialog. Decided broadly, since a missed case leaves someone with a hold they
  * can't do: touch exploration; any enabled service that asks for touch exploration or performs

@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 import org.w3c.dom.Element
 
 /**
- * The window on a laptop (house rules 1, 2 and 4): it declares the family's default size and
+ * The window on a laptop: it declares the family's default size and
  * minimums, is resizable, and its caption bar takes the app's own color, with caption buttons
  * light or dark to match.
  */
@@ -47,7 +47,7 @@ class WindowTest {
 
     @Test
     fun theSettingsShortcutIsListed() {
-        // House rule 22: the system's shortcuts sheet (Meta+/) shows every key the app answers.
+        // The system's shortcuts sheet (Meta+/) shows every key the app answers.
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             scenario.onActivity { activity ->
                 val groups = mutableListOf<android.view.KeyboardShortcutGroup>()

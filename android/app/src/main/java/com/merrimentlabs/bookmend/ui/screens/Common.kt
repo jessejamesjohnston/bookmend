@@ -104,14 +104,15 @@ fun StepTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** A step's sentence of explanation under its title: Body, in the muted color. */
 @Composable
 fun StepBody(text: String, modifier: Modifier = Modifier) {
     Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = modifier)
 }
 
 /**
- * A sentence in a sheet or a dialog, always in the Body style (house rule 25), so no sentence sits
- * beside another in a different size. A secondary sentence is [muted]: Body in the muted color.
+ * A sentence in a sheet or a dialog, always in the Body style, so no sentence sits beside another
+ * in a different size. A secondary sentence is [muted]: Body in the muted color.
  */
 @Composable
 fun DialogText(text: String, modifier: Modifier = Modifier, muted: Boolean = false) {

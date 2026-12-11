@@ -69,12 +69,12 @@ class DriveStepState(
      * at once ([readSize]). When exactly one drive is plugged in, the app may not use it yet, and
      * Bookmend is in front on the drive step ([inForeground]), its card says why access is wanted
      * and Android is asked shortly after ([askSoon], then [askNow]). A drive is asked about on its
-     * own once for as long as it stays plugged in. Several drives wait for a tap, as before.
+     * own once for as long as it stays plugged in. Several drives wait for a tap.
      * Nothing here opens the erase sheet: a size read without a tap only shows the size.
      *
-     * The family checklist's rule for permission asks (one sentence of why before the system's
-     * prompt) allows this form: the card's one line, "Asking Android for access, to read its
-     * size", then Android's own prompt, which the person can refuse. No Continue button is needed.
+     * A permission ask is one sentence of why before the system's prompt. Here the sentence is
+     * the card's one line, "Asking Android for access, to read its size", then Android's own
+     * prompt, which the person can refuse. No Continue button is needed.
      */
     fun runAutomatic(pluggedIn: List<String>, hasPermission: (String) -> Boolean, inForeground: Boolean, readSize: (String) -> Unit, askSoon: (String) -> Unit) {
         val unchecked = pluggedIn.filter { (checks[it] ?: DriveCheck.NotChecked) == DriveCheck.NotChecked }

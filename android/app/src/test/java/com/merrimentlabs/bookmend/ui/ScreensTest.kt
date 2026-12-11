@@ -163,7 +163,7 @@ class ScreensTest {
         compose.onNode(hasText(s(R.string.identify_field))).performTextInput("NOPE")
         compose.onNodeWithText(s(R.string.identify_find)).performClick()
         compose.onNodeWithText(s(R.string.identify_no_match)).assertIsDisplayed()
-        // The refusal names the field and the way out; it never repeats what was typed (house rule 19).
+        // The refusal names the field and the way out; it never repeats what was typed.
         assertTrue("NOPE" !in s(R.string.identify_no_match) && "%" !in s(R.string.identify_no_match))
     }
 

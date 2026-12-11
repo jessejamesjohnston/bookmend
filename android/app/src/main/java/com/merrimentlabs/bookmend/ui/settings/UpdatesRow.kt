@@ -46,17 +46,17 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import kotlinx.coroutines.launch
 
 /**
- * Bookmend's updates row (the house's rule 35, as one two-target row): "Check for updates", which
+ * Bookmend's updates row, one row with two targets: "Check for updates", which
  * checks now when pressed, and at its far end a switch, "Check weekly", off by default. The row's
  * line always explains the row (it reads "Checking GitHub…" only while a check runs); the answer
  * goes to [onAnswer], for the page's message bar. A newer version's page opens only from the bar's
  * "View release", so nothing leaves the app without that press. Nothing asks GitHub until the
  * person presses the row or turns the switch on.
  *
- * Turning the switch on asks for the notification permission the way the house asks (rule 17): one
- * sentence of why with "Not now" and "Continue", and Android's question only from Continue.
+ * Turning the switch on asks for the notification permission in two steps: one sentence of why
+ * with "Not now" and "Continue", and Android's question only from Continue.
  * Whenever the switch is on, the sentence isn't showing and the app's notifications are off, a note says
- * a new version won't be announced (rule 18): with "Allow notifications" while Android would still
+ * a new version won't be announced: with "Allow notifications" while Android would still
  * ask, and "Open Settings" once it won't. Nothing is ever installed by the app: Android asks the person to confirm any
  * app installed from outside a store.
  */
@@ -165,7 +165,7 @@ internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit, order: 
     }
 }
 
-/** The sentence before Android's question, with Not now and Continue at the end (rule 17). */
+/** The sentence before Android's question, with Not now and Continue at the end. */
 @Composable
 private fun PermissionAsk(onNotNow: () -> Unit, onContinue: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 8.dp)) {

@@ -185,8 +185,8 @@ fun DriveScreen(
     // Sizes without a tap: read the drives the app may already use, and ask once for a lone drive,
     // a moment after its card says why, only while Bookmend is in front (no USB prompt over another
     // app). Again whenever the plugged-in drives change or Bookmend comes back to the front. The
-    // card's line followed by Android's own prompt is the family checklist's allowed form of the
-    // "sentence before the system prompt" rule (see DriveStepState.runAutomatic).
+    // card's line is the sentence of why that comes before Android's own prompt (see
+    // DriveStepState.runAutomatic).
     val inFront = rememberInFront()
     LaunchedEffect(drives, inFront.value) {
         state.runAutomatic(

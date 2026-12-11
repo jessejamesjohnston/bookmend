@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * The family's type scale (house rule 24): each role's size, line height and weight, in Figtree,
+ * The type scale the Merriment Labs apps share: each role's size, line height and weight, in Figtree,
  * and no size written into a screen instead of taken from the scale.
  */
 class TypeScaleTest {

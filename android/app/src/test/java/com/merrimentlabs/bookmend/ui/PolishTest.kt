@@ -123,7 +123,7 @@ class PolishTest {
         show { DrivePicker(listOf(DriveItem("a", "SanDisk Ultra", DriveCheck.AskingAccess)), 8_000_000_000, "HP Googlebook 14", false, null, false, { selected++ }, {}, {}, {}) }
         compose.onNodeWithText(s(R.string.drive_asking_access), substring = true).assertExists()
         compose.onNodeWithText(s(R.string.drive_tap_to_check), substring = true).assertDoesNotExist()
-        // A card waiting for a tap says why the tap is wanted (house rule 17): Bookmend asks Android for access to read the size.
+        // A card waiting for a tap says why the tap is wanted: Bookmend asks Android for access to read the size.
         assertTrue(s(R.string.drive_tap_to_check).contains("access") && s(R.string.drive_tap_to_check).contains("size"))
         compose.onNodeWithText("SanDisk Ultra", substring = true).performClick()
         assertTrue("a press while Android is asked does nothing", selected == 0)

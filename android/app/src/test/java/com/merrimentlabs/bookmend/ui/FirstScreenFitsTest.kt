@@ -83,7 +83,7 @@ class FirstScreenFitsTest {
     @Test @Config(qualifiers = "w1280dp-h640dp-mdpi")
     fun welcomeFitsALaptopWindowLessItsCaptionAndShelf() = welcomeFits("1280x640")
 
-    // House sizes (rule 6), each less a 40dp caption: the Googlebook's normal window and the declared default.
+    // Each less a 40dp caption: the Googlebook's normal window and the declared default.
     @Test @Config(qualifiers = "w1120dp-h660dp-mdpi")
     fun welcomeFitsTheGooglebooksNormalWindow() = welcomeFits("1120x660")
 

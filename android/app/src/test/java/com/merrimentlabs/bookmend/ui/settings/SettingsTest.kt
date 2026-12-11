@@ -51,7 +51,7 @@ import org.robolectric.annotation.GraphicsMode
 
 /**
  * Settings is one tap from the first screen, behind the gear, and holds the About block in the
- * family's shape (house rules 8 to 15): a centered column at most 720dp wide with its own top bar,
+ * shape every Merriment Labs app gives it: a centered column at most 720dp wide with its own top bar,
  * a section label above a card of rows in the family's order, each row with its icon and a sign of
  * where it goes, the copyright line below, and an "Open-source notices" page. Each link opens where
  * it says.

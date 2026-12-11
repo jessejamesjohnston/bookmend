@@ -26,9 +26,9 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 /**
- * Every sheet and dialog says its sentences in the Body style (house rule 25): no sentence is
- * demoted to a smaller size; a secondary one is Body in the muted color. Buttons that sit together
- * have labels of one size (rule 26).
+ * Every sheet and dialog says its sentences in the Body style: no sentence is demoted to a smaller
+ * size; a secondary one is Body in the muted color. Buttons that sit together have labels of one
+ * size.
  */
 @RunWith(RobolectricTestRunner::class)
 class DialogTextTest {

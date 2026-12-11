@@ -39,9 +39,9 @@ internal fun reflow(text: String): String =
         .joinToString("\n\n")
 
 /**
- * "Open-source notices", in the family's shape (house rule 15): Bookmend's own row first, then the
- * intro, then one row per component (name over "version · license"). A row opens a page of its
- * notice and license text, which can be selected; Back returns to the list.
+ * "Open-source notices", in the shape every Merriment Labs app gives it: Bookmend's own row first,
+ * then the intro, then one row per component (name over "version · license"). A row opens a page of
+ * its notice and license text, which can be selected; Back returns to the list.
  */
 @Composable
 fun LicensesScreen() {

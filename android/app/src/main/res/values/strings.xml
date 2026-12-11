@@ -263,7 +263,7 @@
     <string name="about_source_summary">github.com/jessejamesjohnston/bookmend</string>
     <string name="about_privacy">Privacy</string>
     <string name="about_privacy_summary">Bookmend talks only to Google\'s download server, and to GitHub when it checks for updates</string>
-    <!-- The updates row (rule 35 as one two-target row): pressing the row checks now; its switch checks weekly. -->
+    <!-- The updates row, one row with two targets: pressing the row checks now; its switch checks weekly. -->
     <string name="update_check">Check for updates</string>
     <string name="update_weekly">Check weekly</string>
     <string name="update_idle_off">Select to check now. The switch checks weekly.</string>

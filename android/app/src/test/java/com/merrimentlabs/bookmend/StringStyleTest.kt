@@ -169,7 +169,7 @@ class StringStyleTest {
     }
 
     @Test fun theTaglineMatchesTheReadmeCharacterForCharacter() {
-        // The README states the tagline and About quotes it word for word (house rule 14).
+        // The README states the tagline and About quotes it word for word.
         val readme = listOf(java.io.File("../../README.md"), java.io.File("../README.md")).first { it.exists() }
         val quoted = Regex("<p align=\"center\"><b>([^<]+)</b></p>").find(readme.readText())
         assertTrue("the README states the tagline in its centered bold line", quoted != null)

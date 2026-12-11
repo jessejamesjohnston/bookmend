@@ -24,7 +24,7 @@ object NotificationAsk {
         sdk >= Build.VERSION_CODES.TIRAMISU && !granted && !refusedForGood
 
     /**
-     * Refused for good, decided from Android's answer to the app's own request (rule 18): not
+     * Refused for good, decided from Android's answer to the app's own request: not
      * granted, no rationale after it, and either a rationale before it (the second "Don't allow")
      * or an earlier ask (Android answered without showing anything). A first question dismissed
      * without an answer leaves no rationale either side and no earlier ask, so Android still asks.
