@@ -146,7 +146,7 @@ class TouchAdaptedTest {
     }
 
     @Test
-    fun cancellingTheDialogWritesNothing() {
+    fun cancelingTheDialogWritesNothing() {
         sheet(touchAdapted = true)
         compose.onNodeWithText(s(R.string.drive_confirm_action)).performClick()
         compose.onNode(dialogCancel()).performClick()

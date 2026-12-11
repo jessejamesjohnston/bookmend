@@ -129,7 +129,7 @@ class DriveStepAutomaticTest {
         assertEquals("b's answer opens b's sheet", PermissionOutcome(read = "/dev/b", openSheet = true), state.onPermissionAnswer("/dev/b", granted = true))
         assertTrue("a is still waiting on its own answer", state.isWaitingOn("/dev/a"))
         assertEquals(PermissionOutcome(read = null, openSheet = false), state.onPermissionAnswer("/dev/a", granted = false))
-        assertEquals("a's card isn't left greyed out", DriveCheck.NotChecked, state.checks["/dev/a"])
+        assertEquals("a's card isn't left grayed out", DriveCheck.NotChecked, state.checks["/dev/a"])
         assertFalse(state.permissionDenied)
     }
 

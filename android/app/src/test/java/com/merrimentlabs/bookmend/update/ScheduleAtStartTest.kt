@@ -41,7 +41,7 @@ class ScheduleAtStartTest {
     }
 
     @Test
-    fun aJobLeftWithTheSwitchOffIsCancelledWhenTheAppStarts() {
+    fun aJobLeftWithTheSwitchOffIsCanceledWhenTheAppStarts() {
         WeeklyUpdateCheck.sync(app, true)
         UpdatePrefs(app).weekly = false
         ActivityScenario.launch(MainActivity::class.java).use {
