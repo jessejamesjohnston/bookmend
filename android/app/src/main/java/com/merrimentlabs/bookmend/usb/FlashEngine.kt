@@ -267,6 +267,10 @@ class FlashEngine(
 
         // A stop can end the download (it disconnects it); that end is not the image's end.
         if (isCanceled) return Written.Stopped(Outcome.Canceled)
+        // A picked file that gave no bytes never reached the disk image check in write(): no
+        // sector was sent, and an empty read is not an image, so it ends here and not as a success.
+        // It comes before the length check below, whose failures say the drive may be partly written.
+        if (requireDiskImage && totalRead == 0L) return Written.Stopped(Outcome.Failed(Failure.NOT_A_RECOVERY_IMAGE))
         // The read-back compares the drive with the bytes read, so it can't see bytes that never
         // came: a provider can end a file early (a cloud pipe whose download failed) without an
         // error. A raw image whose source declared its length must give exactly that many.
@@ -274,9 +278,6 @@ class FlashEngine(
             if (totalRead < declared) return Written.Stopped(Outcome.Failed(Failure.SOURCE_SHORT))
             if (totalRead > declared) return Written.Stopped(Outcome.Failed(Failure.SOURCE_LONG))
         }
-        // A picked file that gave no bytes never reached the disk image check in write(): no
-        // sector was sent, and an empty read is not an image, so it ends here and not as a success.
-        if (requireDiskImage && totalRead == 0L) return Written.Stopped(Outcome.Failed(Failure.NOT_A_RECOVERY_IMAGE))
 
         // The last partial sector, zero-padded. The padding never enters a digest.
         if (chunkPos > 0) {

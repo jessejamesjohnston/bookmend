@@ -39,7 +39,7 @@ class UsbFlasherTest {
 
     private suspend fun flash(
         drive: FakeMassStorage,
-        source: BytesSource,
+        source: ImageSourceOpener,
         expectedSha1: String? = null,
         expectedSize: Long? = null,
         onStep: (UsbFlasher, String) -> Unit = { _, _ -> }
@@ -271,7 +271,7 @@ class UsbFlasherTest {
     }
 
     /** A picked file whose bytes are [source] is refused as not an image, with no write and no flush sent to the drive. */
-    private suspend fun refusedWithNothingSentToTheDrive(source: BytesSource) {
+    private suspend fun refusedWithNothingSentToTheDrive(source: ImageSourceOpener) {
         val drive = drive()
         val (result, connector) = flash(drive, source)
         assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_not_recovery_image)), result)
@@ -290,6 +290,30 @@ class UsbFlasherTest {
     @Test
     fun aPickedZipWhoseImageIsEmptyIsRefusedAndNothingReachesTheDrive() = runTest {
         refusedWithNothingSentToTheDrive(BytesSource(zipOf("image.bin" to ByteArray(0)), isZip = true))
+    }
+
+    /** A picked file whose provider says it holds [declared] bytes and then gives only [bytes]. */
+    private fun sizedFile(declared: Long, bytes: ByteArray) =
+        ImageSourceOpener { _, _ -> SourceResult.Ok(OpenedSource(bytes.inputStream(), declared, isZip = false)) }
+
+    // A provider can say how long the file is and still give nothing. Nothing was sent to the
+    // drive then either, so it gets the same refusal and no erase of a drive nothing touched.
+    @Test
+    fun aPickedFileThatDeclaresASizeAndGivesNoBytesIsRefusedAndNothingReachesTheDrive() = runTest {
+        refusedWithNothingSentToTheDrive(sizedFile(declared = image.size.toLong(), bytes = ByteArray(0)))
+    }
+
+    @Test
+    fun aPickedFileThatGivesSomeBytesAndEndsBeforeItsDeclaredSizeOffersTheErase() = runTest {
+        val drive = drive()
+        val (result, _) = flash(drive, sizedFile(declared = image.size.toLong(), bytes = image.copyOf(2 * 65536)))
+        assertEquals(
+            UsbFlasher.Result.WriteError(
+                context.getString(R.string.error_file_short), offersErase = true, wordsIfUnplugged = context.getString(R.string.error_file_short_unplugged)
+            ),
+            result
+        )
+        assertTrue("the drive holds what came before the file ended", drive.isWritten(0))
     }
 
     @Test
