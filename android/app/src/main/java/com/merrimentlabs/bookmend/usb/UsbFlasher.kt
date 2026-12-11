@@ -252,7 +252,8 @@ class UsbFlasher(
                 Log.e(TAG, "Refused a redirect away from the download host")
                 return@withContext Result.WriteError(context.getString(R.string.error_off_host))
             }
-            if (e is DownloadLostException) {
+            // A download whose zip is damaged or ends early failed as a download too, not as a drive.
+            if (e is DownloadLostException || (image is ImageToWrite.Download && (e is java.util.zip.ZipException || e is java.io.EOFException))) {
                 Log.e(TAG, "Download lost", e)
                 return@withContext Result.WriteError(context.getString(R.string.error_download_lost))
             }

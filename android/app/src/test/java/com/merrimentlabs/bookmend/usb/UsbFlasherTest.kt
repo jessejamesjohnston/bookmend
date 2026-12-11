@@ -208,6 +208,43 @@ class UsbFlasherTest {
         assertEquals(1, connector.releases)
     }
 
+    /** What unzipping [zip] to the end of its first entry throws, as the write meets it. */
+    private fun unzipFailure(zip: ByteArray): Throwable? = runCatching {
+        java.util.zip.ZipInputStream(zip.inputStream()).use { it.nextEntry; it.readBytes() }
+    }.exceptionOrNull()
+
+    @Test
+    fun aDownloadWhoseZipEndsEarlyBlamesTheDownloadNotTheDrive() = runTest {
+        val zip = zipOf("image.bin" to image)
+        val cut = zip.copyOf(zip.size / 2)
+        assertTrue("the zip ends early", unzipFailure(cut) is java.io.EOFException)
+        val (result, connector) = flash(drive(), BytesSource(cut, isZip = true), expectedSha1 = sha1Hex(zip))
+        assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_download_lost)), result)
+        assertEquals(1, connector.releases)
+    }
+
+    @Test
+    fun aDownloadWhoseZipIsDamagedBlamesTheDownloadNotTheDrive() = runTest {
+        val zip = zipOf("image.bin" to image)
+        val damaged = zip.copyOf().also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() }
+        assertTrue("the zip is damaged", unzipFailure(damaged) is java.util.zip.ZipException)
+        val (result, connector) = flash(drive(), BytesSource(damaged, isZip = true), expectedSha1 = sha1Hex(zip))
+        assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_download_lost)), result)
+        assertEquals(1, connector.releases)
+    }
+
+    @Test
+    fun aPickedZipThatEndsEarlyBlamesTheFileAndOffersTheErase() = runTest {
+        val zip = zipOf("image.bin" to image)
+        val (result, _) = flash(drive(), BytesSource(zip.copyOf(zip.size / 2), isZip = true))
+        assertEquals(
+            UsbFlasher.Result.WriteError(
+                context.getString(R.string.error_file_read), offersErase = true, wordsIfUnplugged = context.getString(R.string.error_file_read_unplugged)
+            ),
+            result
+        )
+    }
+
     @Test
     fun aCorruptReadBackIsAVerificationError() = runTest {
         val drive = drive().apply { corruptReadAtLba = 300 }
