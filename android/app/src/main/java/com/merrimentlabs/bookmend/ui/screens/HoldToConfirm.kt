@@ -1,5 +1,6 @@
 package com.merrimentlabs.bookmend.ui.screens
 
+import android.view.ViewTreeObserver
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -16,11 +17,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -29,6 +32,7 @@ import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
@@ -87,6 +91,15 @@ fun HoldToConfirmButton(
         holding.job = null
     }
 
+    // The window no longer in front ends a hold as well, told here as it happens: Android may
+    // deliver the key's release nowhere, and a touch can go on under whatever took its place.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val listener = ViewTreeObserver.OnWindowFocusChangeListener { inFront -> if (!inFront && holding.job != null) endHold() }
+        view.viewTreeObserver.addOnWindowFocusChangeListener(listener)
+        onDispose { view.viewTreeObserver.removeOnWindowFocusChangeListener(listener) }
+    }
+
     Box(
         modifier
             .fillMaxWidth()
@@ -104,6 +117,8 @@ fun HoldToConfirmButton(
                 }
                 true
             }
+            // A key's release goes to whatever has focus by then, so a hold can't outlast the button's focus.
+            .onFocusChanged { if (!it.isFocused && holding.job != null) endHold() }
             .focusable()
             .pointerInput(Unit) {
                 awaitEachGesture {
