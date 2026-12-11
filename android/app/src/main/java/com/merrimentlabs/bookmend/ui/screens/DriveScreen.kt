@@ -464,7 +464,7 @@ private const val ACTION_USB_PERMISSION = "com.merrimentlabs.bookmend.USB_PERMIS
 /** The drive Android's permission answer is about. */
 private fun answeredFor(intent: Intent): UsbDevice? =
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) intent.getParcelableExtra(UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
-    else @Suppress("DEPRECATION") intent.getParcelableExtra(UsbManager.EXTRA_DEVICE)
+    else @Suppress("DEPRECATION") intent.getParcelableExtra(UsbManager.EXTRA_DEVICE) // Before Android 13 this untyped read is the only one.
 
 /**
  * Whether Bookmend is in front: resumed and holding its window's focus (on a laptop, a resumed

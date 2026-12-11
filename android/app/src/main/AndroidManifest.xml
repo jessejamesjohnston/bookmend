@@ -59,8 +59,7 @@
         <service
             android:name=".usb.KeepAliveService"
             android:foregroundServiceType="connectedDevice"
-            android:exported="false"
-            tools:ignore="ForegroundServicePermission" />
+            android:exported="false" />
 
         <!-- After an update, puts the weekly check's schedule back in line with its switch. -->
         <receiver
