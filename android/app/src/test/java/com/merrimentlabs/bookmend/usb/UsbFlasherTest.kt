@@ -295,6 +295,45 @@ class UsbFlasherTest {
         }
     }
 
+    /** A picked file whose bytes are [source] is refused as not an image, with no write and no flush sent to the drive. */
+    private suspend fun refusedWithNothingSentToTheDrive(source: BytesSource) {
+        val drive = drive()
+        val (result, connector) = flash(drive, source)
+        assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_not_recovery_image)), result)
+        assertTrue("nothing was written", drive.commands.none { it.first == FakeMassStorage.OP_WRITE10 || it.first == FakeMassStorage.OP_WRITE16 })
+        assertTrue("nothing was flushed", drive.commands.none { it.first == FakeMassStorage.OP_SYNCHRONIZE_CACHE10 })
+        assertEquals(1, connector.releases)
+    }
+
+    // A file that passed the check when it was picked can still give nothing at write time: a
+    // provider whose next open ends at once without an error, or a file replaced since.
+    @Test
+    fun aPickedFileThatGivesNoBytesIsRefusedAndNothingReachesTheDrive() = runTest {
+        refusedWithNothingSentToTheDrive(BytesSource(ByteArray(0), isZip = false))
+    }
+
+    @Test
+    fun aPickedZipWhoseImageIsEmptyIsRefusedAndNothingReachesTheDrive() = runTest {
+        refusedWithNothingSentToTheDrive(BytesSource(zipOf("image.bin" to ByteArray(0)), isZip = true))
+    }
+
+    @Test
+    fun aStopBeforeAPickedFilesFirstByteIsAStopNotARefusal() = runTest {
+        val drive = drive()
+        lateinit var flasher: UsbFlasher
+        // The stop closes the file before it gave anything: no bytes, but the person asked for that.
+        val stopped = ImageSourceOpener { _, _ ->
+            SourceResult.Ok(OpenedSource(object : java.io.InputStream() {
+                override fun read(): Int = -1
+                override fun read(b: ByteArray, off: Int, len: Int): Int { flasher.cancel(); return -1 }
+            }, -1, isZip = false))
+        }
+        flasher = UsbFlasher(context, FakeDriveConnector(drive), stopped)
+        val result = flasher.flashImageToUsb(WriteGrant(device), ImageToWrite.LocalFile("x.bin"), onStep = {}, onProgress = {})
+        assertEquals(UsbFlasher.Result.Canceled, result)
+        assertFalse(drive.isWritten(0))
+    }
+
     @Test
     fun aStopThatEndsTheDownloadWritesNoTrailingSector() = runTest {
         val drive = drive()

@@ -274,6 +274,9 @@ class FlashEngine(
             if (totalRead < declared) return Written.Stopped(Outcome.Failed(Failure.SOURCE_SHORT))
             if (totalRead > declared) return Written.Stopped(Outcome.Failed(Failure.SOURCE_LONG))
         }
+        // A picked file that gave no bytes never reached the disk image check in write(): no
+        // sector was sent, and an empty read is not an image, so it ends here and not as a success.
+        if (requireDiskImage && totalRead == 0L) return Written.Stopped(Outcome.Failed(Failure.NOT_A_RECOVERY_IMAGE))
 
         // The last partial sector, zero-padded. The padding never enters a digest.
         if (chunkPos > 0) {
