@@ -1,6 +1,7 @@
 package com.merrimentlabs.bookmend.ui.screens
 
 import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.bookmend.ui.minButtonHeight
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import com.merrimentlabs.bookmend.ui.wizardContentWidth
 import androidx.compose.foundation.layout.Arrangement
@@ -51,10 +52,10 @@ internal fun InterruptedNotice(body: Int, onChooseDriveAgain: () -> Unit, onStar
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        Button(modifier = Modifier.fillMaxWidth().focusRing(CircleShape), onClick = onChooseDriveAgain) {
+        Button(modifier = Modifier.fillMaxWidth().minButtonHeight().focusRing(CircleShape), onClick = onChooseDriveAgain) {
             Text(stringResource(R.string.interrupted_choose_drive))
         }
-        OutlinedButton(modifier = Modifier.fillMaxWidth().focusRing(CircleShape), onClick = onStartOver) {
+        OutlinedButton(modifier = Modifier.fillMaxWidth().minButtonHeight().focusRing(CircleShape), onClick = onStartOver) {
             Text(stringResource(R.string.action_back_to_home))
         }
     }

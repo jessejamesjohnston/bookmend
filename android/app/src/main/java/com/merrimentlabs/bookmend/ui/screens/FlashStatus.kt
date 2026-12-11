@@ -1,6 +1,7 @@
 package com.merrimentlabs.bookmend.ui.screens
 
 import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.bookmend.ui.minButtonHeight
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import com.merrimentlabs.bookmend.util.englishStringResource
 import com.merrimentlabs.bookmend.ui.closeOnEscape
@@ -96,7 +97,7 @@ internal fun WriteProgress(uiState: FlashUiState, progress: () -> Float, backDur
     )
     Spacer(modifier = Modifier.height(24.dp))
     if (uiState.canStop) {
-        OutlinedButton(modifier = Modifier.focusRing(CircleShape), onClick = onStop) {
+        OutlinedButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onStop) {
             Text(stringResource(R.string.flash_cancel_and_reset))
         }
     } else {
@@ -118,7 +119,7 @@ internal fun WriteProgress(uiState: FlashUiState, progress: () -> Float, backDur
                 modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
-        OutlinedButton(modifier = Modifier.focusRing(CircleShape), onClick = onSkipCheck) {
+        OutlinedButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onSkipCheck) {
             Text(stringResource(R.string.flash_skip_verification))
         }
     }
@@ -170,10 +171,10 @@ internal fun StopWritingDialog(onStop: () -> Unit, onCancel: () -> Unit) {
         title = { Text(stringResource(R.string.flash_stop_title)) },
         text = { DialogText(stringResource(R.string.flash_stop_body)) },
         confirmButton = {
-            TextButton(modifier = Modifier.focusRing(CircleShape), onClick = onStop) { Text(stringResource(R.string.flash_stop_confirm)) }
+            TextButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onStop) { Text(stringResource(R.string.flash_stop_confirm)) }
         },
         dismissButton = {
-            TextButton(modifier = Modifier.focusRequester(cancelFocus).focusRing(CircleShape), onClick = onCancel) {
+            TextButton(modifier = Modifier.focusRequester(cancelFocus).minButtonHeight().focusRing(CircleShape), onClick = onCancel) {
                 Text(stringResource(R.string.drive_cancel))
             }
             // Inside the dialog's own composition, so the button exists when focus is asked for.

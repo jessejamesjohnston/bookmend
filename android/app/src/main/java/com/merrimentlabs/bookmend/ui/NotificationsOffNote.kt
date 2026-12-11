@@ -54,10 +54,10 @@ internal fun NotificationsOffNote(text: String, canAsk: Boolean, onAllow: () -> 
 private fun WayBackButton(canAsk: Boolean, onAllow: () -> Unit) {
     val context = LocalContext.current
     if (canAsk) {
-        TextButton(modifier = Modifier.focusRing(CircleShape), onClick = onAllow) { Text(stringResource(R.string.action_allow_notifications)) }
+        TextButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onAllow) { Text(stringResource(R.string.action_allow_notifications)) }
     } else {
         TextButton(
-            modifier = Modifier.focusRing(CircleShape),
+            modifier = Modifier.minButtonHeight().focusRing(CircleShape),
             onClick = { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
         ) { Text(stringResource(R.string.action_open_settings)) }
     }

@@ -2,6 +2,7 @@ package com.merrimentlabs.bookmend.ui.screens
 
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.data.DeviceFamily
+import com.merrimentlabs.bookmend.ui.minButtonHeight
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -164,34 +165,34 @@ private fun OutcomeActions(uiState: FlashUiState, onRetry: () -> Unit, onFinish:
         when {
             uiState.offersErase -> {
                 // A stop couldn't erase the drive: the erase is the way on, from its own drive step.
-                Button(modifier = Modifier.focusRing(CircleShape), onClick = onEraseDrive) {
+                Button(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onEraseDrive) {
                     Text(stringResource(R.string.menu_erase_drive))
                 }
-                OutlinedButton(modifier = Modifier.focusRing(CircleShape), onClick = onFinish) {
+                OutlinedButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onFinish) {
                     Text(stringResource(R.string.action_back_to_home))
                 }
             }
             uiState.needsNewDrive -> {
                 // The held drive is gone or changed: only a new hold, on the drive step, can write again.
-                Button(modifier = Modifier.focusRing(CircleShape), onClick = onChooseDrive) {
+                Button(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onChooseDrive) {
                     Text(stringResource(R.string.interrupted_choose_drive))
                 }
-                OutlinedButton(modifier = Modifier.focusRing(CircleShape), onClick = onFinish) {
+                OutlinedButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onFinish) {
                     Text(stringResource(R.string.action_back_to_home))
                 }
             }
             uiState.canRetry -> {
-                Button(modifier = Modifier.focusRing(CircleShape), onClick = onRetry) {
+                Button(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onRetry) {
                     Text(stringResource(R.string.flash_retry))
                 }
-                OutlinedButton(modifier = Modifier.focusRing(CircleShape), onClick = onChooseDrive) {
+                OutlinedButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onChooseDrive) {
                     Text(stringResource(R.string.flash_choose_other_drive))
                 }
-                OutlinedButton(modifier = Modifier.focusRing(CircleShape), onClick = onFinish) {
+                OutlinedButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onFinish) {
                     Text(stringResource(R.string.action_back_to_home))
                 }
             }
-            else -> Button(modifier = Modifier.focusRing(CircleShape), onClick = onFinish) {
+            else -> Button(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onFinish) {
                 Text(stringResource(R.string.action_back_to_home))
             }
         }

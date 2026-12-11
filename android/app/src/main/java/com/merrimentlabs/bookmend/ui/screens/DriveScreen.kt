@@ -78,6 +78,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.merrimentlabs.bookmend.ui.minButtonHeight
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import com.merrimentlabs.bookmend.ui.closeOnEscape
 import androidx.compose.foundation.shape.CircleShape
@@ -327,7 +328,7 @@ fun DrivePicker(
                 }
                 // Cancel takes focus as the sheet opens, so Enter or Space pressed by habit erases nothing.
                 val cancelFocus = remember { FocusRequester() }
-                TextButton(onClick = onDismissConfirm, modifier = Modifier.fillMaxWidth().focusRequester(cancelFocus).focusRing(CircleShape)) {
+                TextButton(onClick = onDismissConfirm, modifier = Modifier.fillMaxWidth().focusRequester(cancelFocus).minButtonHeight().focusRing(CircleShape)) {
                     Text(stringResource(R.string.drive_cancel))
                 }
                 LaunchedEffect(Unit) { cancelFocus.requestFocus() }
@@ -341,7 +342,7 @@ fun DrivePicker(
             modifier = Modifier.closeOnEscape(onDismissDenied),
             title = { Text(stringResource(R.string.permission_required_title)) },
             text = { DialogText(stringResource(R.string.permission_denied_usb)) },
-            confirmButton = { Button(modifier = Modifier.focusRing(CircleShape), onClick = onDismissDenied) { Text(stringResource(R.string.action_ok)) } }
+            confirmButton = { Button(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onDismissDenied) { Text(stringResource(R.string.action_ok)) } }
         )
     }
 }
@@ -382,11 +383,11 @@ private fun ConfirmByDialog(driveName: String, action: String, onConfirm: () -> 
                     }
                 },
                 colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.focusRing(CircleShape)
+                modifier = Modifier.minButtonHeight().focusRing(CircleShape)
             ) { Text(action) }
         },
         dismissButton = {
-            TextButton(onClick = cancel, modifier = Modifier.focusRequester(cancelFocus).focusRing(CircleShape)) {
+            TextButton(onClick = cancel, modifier = Modifier.focusRequester(cancelFocus).minButtonHeight().focusRing(CircleShape)) {
                 Text(stringResource(R.string.drive_cancel))
             }
             // Inside the dialog's own composition, so the button exists when focus is asked for.

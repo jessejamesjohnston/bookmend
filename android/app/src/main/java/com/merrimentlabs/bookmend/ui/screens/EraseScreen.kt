@@ -1,6 +1,7 @@
 package com.merrimentlabs.bookmend.ui.screens
 
 import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.bookmend.ui.minButtonHeight
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import com.merrimentlabs.bookmend.ui.wizardContentWidth
 import com.merrimentlabs.bookmend.usb.UsbFlasher
@@ -144,14 +145,14 @@ fun EraseScreen(
             )
             if (backPressed) BackWaitsForErase()
         } else if (uiState.needsNewDrive) {
-            Button(modifier = Modifier.focusRing(CircleShape), onClick = onChooseDriveAgain) {
+            Button(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onChooseDriveAgain) {
                 Text(stringResource(R.string.interrupted_choose_drive))
             }
-            TextButton(modifier = Modifier.focusRing(CircleShape), onClick = onFinish) {
+            TextButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onFinish) {
                 Text(stringResource(R.string.action_back_to_home))
             }
         } else {
-            Button(modifier = Modifier.focusRing(CircleShape), onClick = onFinish) {
+            Button(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onFinish) {
                 Text(stringResource(R.string.action_back_to_home))
             }
         }

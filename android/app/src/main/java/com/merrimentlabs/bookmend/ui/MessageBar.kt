@@ -101,7 +101,7 @@ fun MessageBar(message: BarMessage?, onDismiss: () -> Unit, modifier: Modifier =
             if (message.actionLabel != null && message.onAction != null) {
                 TextButton(
                     onClick = { message.onAction.invoke(); close() },
-                    modifier = first.heightIn(min = 48.dp).focusRing(CircleShape)
+                    modifier = first.minButtonHeight().focusRing(CircleShape)
                 ) {
                     Text(message.actionLabel, color = MaterialTheme.colorScheme.inversePrimary)
                 }

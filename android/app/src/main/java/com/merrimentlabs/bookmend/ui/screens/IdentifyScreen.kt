@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.merrimentlabs.bookmend.ui.minButtonHeight
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.RectangleShape
@@ -80,7 +81,7 @@ fun IdentifyScreen(
                     Text(stringResource(R.string.identify_find), style = MaterialTheme.typography.titleMedium)
                 }
             }
-            OutlinedButton(onClick = onBrowse, modifier = Modifier.fillMaxWidth().focusRing(CircleShape)) {
+            OutlinedButton(onClick = onBrowse, modifier = Modifier.fillMaxWidth().minButtonHeight().focusRing(CircleShape)) {
                 Text(stringResource(R.string.identify_browse))
             }
         }
@@ -116,7 +117,7 @@ fun IdentifyScreen(
         if (catalog is CatalogState.Unavailable) {
             Text(stringResource(R.string.models_unavailable_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.error)
             Text(stringResource(R.string.models_unavailable_body), style = MaterialTheme.typography.bodyMedium)
-            TextButton(modifier = Modifier.focusRing(CircleShape), onClick = onRetry) { Text(stringResource(R.string.action_try_again)) }
+            TextButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onRetry) { Text(stringResource(R.string.action_try_again)) }
         }
     }
 }

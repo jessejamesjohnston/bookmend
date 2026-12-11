@@ -6,6 +6,7 @@ import com.merrimentlabs.bookmend.ui.BarMessage
 import com.merrimentlabs.bookmend.ui.ExternalLinks
 import com.merrimentlabs.bookmend.ui.NotificationAsk
 import com.merrimentlabs.bookmend.ui.NotificationsOffNote
+import com.merrimentlabs.bookmend.ui.minButtonHeight
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import com.merrimentlabs.bookmend.update.UpdateCheckResult
 import com.merrimentlabs.bookmend.update.UpdateChecker
@@ -171,8 +172,8 @@ private fun PermissionAsk(onNotNow: () -> Unit, onContinue: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(start = 56.dp, end = 16.dp, bottom = 8.dp)) {
         Text(stringResource(R.string.update_ask), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
-            TextButton(onClick = onNotNow, modifier = Modifier.focusRing(CircleShape)) { Text(stringResource(R.string.action_not_now)) }
-            Button(onClick = onContinue, modifier = Modifier.focusRing(CircleShape)) { Text(stringResource(R.string.action_continue)) }
+            TextButton(onClick = onNotNow, modifier = Modifier.minButtonHeight().focusRing(CircleShape)) { Text(stringResource(R.string.action_not_now)) }
+            Button(onClick = onContinue, modifier = Modifier.minButtonHeight().focusRing(CircleShape)) { Text(stringResource(R.string.action_continue)) }
         }
     }
 }

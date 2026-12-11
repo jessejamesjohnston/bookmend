@@ -71,6 +71,7 @@ import androidx.compose.ui.unit.dp
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.launch
+import com.merrimentlabs.bookmend.ui.minButtonHeight
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.RectangleShape
@@ -162,7 +163,7 @@ private fun UnavailableState(onRetry: () -> Unit) {
         Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(stringResource(R.string.models_unavailable_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
         Text(stringResource(R.string.models_unavailable_body), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(modifier = Modifier.focusRing(CircleShape), onClick = onRetry) { Text(stringResource(R.string.action_try_again)) }
+        Button(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onRetry) { Text(stringResource(R.string.action_try_again)) }
     }
 }
 

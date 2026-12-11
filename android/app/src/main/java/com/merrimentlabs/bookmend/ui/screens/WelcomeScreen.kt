@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.merrimentlabs.bookmend.ui.minButtonHeight
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import androidx.compose.foundation.shape.CircleShape
 
@@ -112,7 +113,7 @@ private fun WelcomeActions(onStart: () -> Unit, onUseFile: () -> Unit, fileNote:
     Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(56.dp).focusRing(CircleShape)) {
         Text(stringResource(R.string.welcome_start), style = MaterialTheme.typography.titleMedium)
     }
-    TextButton(onClick = onUseFile, modifier = Modifier.fillMaxWidth().focusRing(CircleShape)) {
+    TextButton(onClick = onUseFile, modifier = Modifier.fillMaxWidth().minButtonHeight().focusRing(CircleShape)) {
         Text(stringResource(R.string.menu_use_file))
     }
     fileNote?.let { FileNote(it) }
