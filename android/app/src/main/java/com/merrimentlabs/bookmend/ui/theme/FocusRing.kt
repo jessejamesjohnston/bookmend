@@ -28,9 +28,10 @@ val FocusRingWidth = 3.dp
  * Place it before the control's own clip so the ring isn't cut off.
  *
  * @param inside Draws the ring just inside the control's bounds instead, for
- *   controls that sit against a window edge or a neighbor (the top bar's icon
- *   buttons, whose 48dp target already surrounds the visible circle), where a
- *   ring outside would be cut off or overlap.
+ *   controls that sit against a window edge, a clipping parent or a neighbor
+ *   (the top bar's icon buttons, whose 48dp target already surrounds the
+ *   visible circle, and rows that fill a card or a list), where a ring outside
+ *   would be cut off or painted over.
  */
 @Composable
 fun Modifier.focusRing(shape: Shape = RoundedCornerShape(12.dp), inside: Boolean = false): Modifier {

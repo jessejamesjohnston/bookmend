@@ -128,7 +128,7 @@ internal fun SettingsRow(icon: ImageVector?, title: String, subtitle: String, go
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .focusRing(RectangleShape)
+            .focusRing(RectangleShape, inside = true)
             .clickable(role = if (goes == RowGoes.IN_APP) Role.Button else null, onClick = onClick)
             // The row's own words are replaced by one phrase; the click and role stay on the row.
             .clearAndSetSemantics { contentDescription = said; if (goes == RowGoes.IN_APP) role = Role.Button }

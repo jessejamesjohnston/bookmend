@@ -108,7 +108,7 @@ fun IdentifyScreen(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
             several.modelNames.forEach { name ->
-                ListItem(modifier = Modifier.fillMaxWidth().focusRing(RectangleShape).clickable { onFound(name) }) {
+                ListItem(modifier = Modifier.fillMaxWidth().focusRing(RectangleShape, inside = true).clickable { onFound(name) }) {
                     Text(name)
                 }
             }

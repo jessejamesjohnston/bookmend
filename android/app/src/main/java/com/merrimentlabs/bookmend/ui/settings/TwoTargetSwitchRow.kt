@@ -68,7 +68,7 @@ internal fun TwoTargetSwitchRow(
             rowModifier
                 .weight(1f)
                 .heightIn(min = 56.dp)
-                .focusRing(RectangleShape)
+                .focusRing(RectangleShape, inside = true)
                 .clickable(role = Role.Button, onClick = onClick)
                 // One phrase for the whole row; a changed subtitle (an answer) is read out.
                 .clearAndSetSemantics {

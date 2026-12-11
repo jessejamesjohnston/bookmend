@@ -242,7 +242,7 @@ private fun ModelList(
                             containerColor = if (model.name == openModel) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface
                         ),
                         modifier = Modifier
-                            .focusRing(RectangleShape)
+                            .focusRing(RectangleShape, inside = true)
                             .selectable(selected = model.name == openModel, role = Role.Button) { open(model.name) }
                             .padding(horizontal = 8.dp)
                     ) {
