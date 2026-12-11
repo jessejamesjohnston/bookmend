@@ -12,12 +12,16 @@ import com.merrimentlabs.bookmend.usb.WriteGrant
 import com.merrimentlabs.bookmend.usb.fake.FakeDriveConnector
 import com.merrimentlabs.bookmend.usb.fake.FakeMassStorage
 import android.Manifest
+import android.app.Activity
 import android.app.Application
 import android.app.NotificationManager
 import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
 import android.hardware.usb.UsbDevice
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -29,16 +33,20 @@ import java.io.InputStream
 import java.util.concurrent.atomic.AtomicBoolean
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadow.api.Shadow
+import org.robolectric.util.ReflectionHelpers
 
 /**
  * With notifications refused, progress shows only on the write screen, so the screen says so
- * quietly and offers Android's Settings. With them allowed, it says nothing.
+ * quietly and offers the way back: Android's question while Android would still show it, Android's
+ * Settings once it won't. With them allowed, it says nothing.
  */
 @RunWith(RobolectricTestRunner::class)
 class NotificationsOffTest {
@@ -76,6 +84,91 @@ class NotificationsOffTest {
             }
         }
         compose.waitUntil(5_000) { compose.onAllNodesWithText(s(R.string.flash_cancel_and_reset)).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun notificationsAre(on: Boolean) = shadowOf(context.getSystemService(NotificationManager::class.java)).setNotificationsEnabled(on)
+    private fun lastAsk() = shadowOf(compose.activity).lastRequestedPermission
+
+    /** Answers Android's last notification question, as the person would. */
+    private fun answer(granted: Boolean, androidAsksAgain: Boolean = false) {
+        val request = lastAsk()!!
+        if (granted) shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        notificationsAre(granted)
+        shadowOf(context.packageManager).setShouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS, androidAsksAgain)
+        val data = Intent()
+            .putExtra(ActivityResultContracts.RequestMultiplePermissions.EXTRA_PERMISSIONS, request.requestedPermissions)
+            .putExtra(
+                ActivityResultContracts.RequestMultiplePermissions.EXTRA_PERMISSION_GRANT_RESULTS,
+                intArrayOf(if (granted) PackageManager.PERMISSION_GRANTED else PackageManager.PERMISSION_DENIED)
+            )
+        compose.runOnIdle {
+            compose.activity.activityResultRegistry.dispatchResult(request.requestCode, Activity.RESULT_OK, data)
+            // As Android does when it delivers an answer: the request is over, so the next one is asked.
+            ReflectionHelpers.setField(compose.activity, "mHasCurrentPermissionsRequest", false)
+        }
+        compose.waitForIdle()
+    }
+
+    private fun theNoteOffers(action: Int, not: Int) {
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(s(R.string.flash_notifications_off)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(s(action)).assertExists()
+        compose.onNodeWithText(s(not)).assertDoesNotExist()
+    }
+
+    @Test
+    fun aSingleRefusalOffersAllowNotificationsAndAsksAgain() {
+        startAWrite()
+        answer(granted = false, androidAsksAgain = true)
+        theNoteOffers(R.string.action_allow_notifications, not = R.string.action_open_settings)
+        val first = lastAsk()
+        compose.onNodeWithText(s(R.string.action_allow_notifications)).performClick()
+        compose.waitForIdle()
+        assertNotSame("Android's question opens again", first, lastAsk())
+        assertEquals(listOf(Manifest.permission.POST_NOTIFICATIONS), lastAsk()?.requestedPermissions?.toList())
+    }
+
+    @Test
+    fun aFirstQuestionDismissedOffersAllowNotifications() {
+        startAWrite()
+        // Back: Android answers "not granted" with no rationale, as it would for a refusal for good.
+        answer(granted = false, androidAsksAgain = false)
+        theNoteOffers(R.string.action_allow_notifications, not = R.string.action_open_settings)
+    }
+
+    @Test
+    fun refusedASecondTimeFromTheNoteItOffersSettings() {
+        startAWrite()
+        answer(granted = false, androidAsksAgain = true)
+        compose.onNodeWithText(s(R.string.action_allow_notifications)).performClick()
+        answer(granted = false, androidAsksAgain = false)
+        theNoteOffers(R.string.action_open_settings, not = R.string.action_allow_notifications)
+    }
+
+    @Test
+    fun allowingFromTheNoteClearsIt() {
+        startAWrite()
+        answer(granted = false, androidAsksAgain = true)
+        compose.onNodeWithText(s(R.string.action_allow_notifications)).performClick()
+        answer(granted = true)
+        assertEquals(0, compose.onAllNodesWithText(s(R.string.flash_notifications_off)).fetchSemanticsNodes().size)
+    }
+
+    @Test
+    fun allowedButTurnedOffInAndroidsSettingsTheNoteOffersSettings() {
+        // The permission is held, so Android has no question to show: only its Settings turn them back on.
+        shadowOf(context as Application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        notificationsAre(false)
+        startAWrite()
+        theNoteOffers(R.string.action_open_settings, not = R.string.action_allow_notifications)
+        assertNull(lastAsk())
+    }
+
+    @Test
+    fun onAndroid12AndOlderTheNoteOffersSettingsAndNothingIsAsked() = onAndroid12 {
+        notificationsAre(false)
+        startAWrite()
+        theNoteOffers(R.string.action_open_settings, not = R.string.action_allow_notifications)
+        assertNull(lastAsk())
     }
 
     @Test

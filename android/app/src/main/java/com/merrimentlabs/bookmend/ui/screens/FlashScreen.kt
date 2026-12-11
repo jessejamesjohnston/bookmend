@@ -79,7 +79,7 @@ fun FlashScreen(
     }
     val family = viewModel.family
 
-    val notificationsOff = askForNotificationsThenStart(viewModel::start)
+    val notifications = askForNotificationsThenStart(viewModel::start)
     ReportWhenOutOfSight(viewModel)
     FinishHaptic(uiState)
 
@@ -162,7 +162,7 @@ fun FlashScreen(
                         onSkipCheck = viewModel::skipVerification,
                         onStop = { confirmingStop = true }
                     )
-                    if (notificationsOff) NotificationsOffNote()
+                    if (notifications.off) WriteNotificationsOffNote(notifications)
                 }
             }
         }

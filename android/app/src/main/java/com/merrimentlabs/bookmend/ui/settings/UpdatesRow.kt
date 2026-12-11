@@ -5,15 +5,14 @@ import com.merrimentlabs.bookmend.ui.BarFocusOrder
 import com.merrimentlabs.bookmend.ui.BarMessage
 import com.merrimentlabs.bookmend.ui.ExternalLinks
 import com.merrimentlabs.bookmend.ui.NotificationAsk
+import com.merrimentlabs.bookmend.ui.NotificationsOffNote
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import com.merrimentlabs.bookmend.update.UpdateCheckResult
 import com.merrimentlabs.bookmend.update.UpdateChecker
 import com.merrimentlabs.bookmend.update.UpdatePrefs
 import com.merrimentlabs.bookmend.update.WeeklyUpdateCheck
 import android.Manifest
-import android.content.Intent
 import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -26,7 +25,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -153,7 +151,9 @@ internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit, order: 
         )
     } else if (notificationsOff) {
         NotificationsOffNote(
+            text = stringResource(R.string.update_notifications_off),
             canAsk = canAsk,
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
             onAllow = {
                 // Shown only while Android would ask, which is Android 13 and newer.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -176,35 +176,3 @@ private fun PermissionAsk(onNotNow: () -> Unit, onContinue: () -> Unit) {
         }
     }
 }
-
-/**
- * While the app's notifications are off: what won't happen, then Android's question when it would still
- * ask ([canAsk]), or the way to Android's Settings once it won't (rule 18).
- */
-@Composable
-private fun NotificationsOffNote(canAsk: Boolean, onAllow: () -> Unit) {
-    val context = LocalContext.current
-    Surface(
-        color = MaterialTheme.colorScheme.secondaryContainer,
-        shape = MaterialTheme.shapes.medium,
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
-    ) {
-        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.update_notifications_off),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                modifier = Modifier.weight(1f)
-            )
-            if (canAsk) {
-                TextButton(modifier = Modifier.focusRing(CircleShape), onClick = onAllow) { Text(stringResource(R.string.action_allow_notifications)) }
-            } else {
-                TextButton(
-                    modifier = Modifier.focusRing(CircleShape),
-                    onClick = { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
-                ) { Text(stringResource(R.string.action_open_settings)) }
-            }
-        }
-    }
-}
-
