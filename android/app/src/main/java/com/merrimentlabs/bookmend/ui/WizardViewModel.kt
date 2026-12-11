@@ -165,7 +165,9 @@ class WizardViewModel(
         val local = localImage.value
         val digest = image?.digest
         return when {
-            image != null && digest != null -> FlashRequest(grant, ImageToWrite.Download(image.url, digest, image.imageBytes), image.family, image.name)
+            // ChromeOS Flex is listed with the Chromebooks but installs on a PC or a Mac, which has
+            // no Chromebook recovery keys: like a picked file, it carries no family, so no guide.
+            image != null && digest != null -> FlashRequest(grant, ImageToWrite.Download(image.url, digest, image.imageBytes), image.family.takeUnless { image.isFlex }, image.name)
             // A picked file could be for either family, so no recovery-key guide is shown for it.
             local != null -> FlashRequest(grant, ImageToWrite.LocalFile(local), null, null)
             else -> null

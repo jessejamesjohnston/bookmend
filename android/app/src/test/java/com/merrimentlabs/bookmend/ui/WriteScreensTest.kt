@@ -535,6 +535,21 @@ class WriteScreensTest {
     }
 
     @Test
+    fun aCheckedDownloadWithNoFamilyEndsReadyWithNoKeyGuide() {
+        // A ChromeOS Flex installer: checked against Google's checksum, and no Chromebook recovery keys to press.
+        show {
+            com.merrimentlabs.bookmend.ui.screens.FinishedLayout(
+                com.merrimentlabs.bookmend.ui.screens.FlashUiState(stepText = s(R.string.flash_success_verified), isFinished = true, verification = UsbFlasher.Verification.AUTHENTIC), null, {}, {}
+            )
+        }
+        compose.onNodeWithText(s(R.string.flash_success_verified)).assertExists()
+        compose.onNodeWithText(s(R.string.flash_verified_chip)).assertExists()
+        compose.onNodeWithText(s(R.string.action_back_to_home)).assertExists()
+        compose.onNodeWithText(s(R.string.guide_keys_chromebook)).assertDoesNotExist()
+        compose.onNodeWithText(s(R.string.guide_insert)).assertDoesNotExist()
+    }
+
+    @Test
     fun aStopThatCouldntEraseOffersTheErase() {
         var erase = 0
         show {

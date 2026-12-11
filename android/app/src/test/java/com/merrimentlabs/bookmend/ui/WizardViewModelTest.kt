@@ -101,6 +101,29 @@ class WizardViewModelTest {
     }
 
     @Test
+    fun aFlexInstallerCarriesNoFamilySoNoChromebookKeyGuideFollowsIt() {
+        // Flex goes onto a PC or a Mac, which has no Esc and Refresh keys and no recovery screen.
+        val vm = vm().apply { chooseFamily(DeviceFamily.CHROMEBOOK) }
+        val flex = (vm.catalog.value as CatalogState.Ready).images.single { it.isFlex }
+        vm.chooseImage(flex)
+        vm.holdConfirmed(WriteGrant(device))
+        val request = vm.takeFlashRequest()!!
+
+        assertTrue("still a checked download", request.image is ImageToWrite.Download)
+        assertNull(request.family)
+        assertEquals("ChromeOS Flex", request.modelName)
+    }
+
+    @Test
+    fun aChromebookImageKeepsItsFamilyForTheGuide() {
+        val vm = vm().apply { chooseFamily(DeviceFamily.CHROMEBOOK) }
+        val acer = (vm.catalog.value as CatalogState.Ready).images.first { !it.isFlex && it.canBeChecked }
+        vm.chooseImage(acer)
+        vm.holdConfirmed(WriteGrant(device))
+        assertEquals(DeviceFamily.CHROMEBOOK, vm.takeFlashRequest()!!.family)
+    }
+
+    @Test
     fun aLocalFileFlashesWithoutAChecksum() {
         val vm = vm().apply { chooseLocalImage("content://files/image.bin"); holdConfirmed(WriteGrant(device)) }
         val request = vm.takeFlashRequest()!!
