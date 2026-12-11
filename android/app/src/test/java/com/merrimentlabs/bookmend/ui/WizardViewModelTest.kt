@@ -117,8 +117,8 @@ class WizardViewModelTest {
     @Test
     fun aChromebookImageKeepsItsFamilyForTheGuide() {
         val vm = vm().apply { chooseFamily(DeviceFamily.CHROMEBOOK) }
-        val acer = (vm.catalog.value as CatalogState.Ready).images.first { !it.isFlex && it.canBeChecked }
-        vm.chooseImage(acer)
+        val chromebook = (vm.catalog.value as CatalogState.Ready).images.first { !it.isFlex && it.canBeChecked }
+        vm.chooseImage(chromebook)
         vm.holdConfirmed(WriteGrant(device))
         assertEquals(DeviceFamily.CHROMEBOOK, vm.takeFlashRequest()!!.family)
     }
