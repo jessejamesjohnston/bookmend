@@ -311,6 +311,18 @@ class FlashViewModel(
         flasher.cancel()
     }
 
+    /**
+     * The screen was left while a write or erase ran. Its coroutine is canceled, so none of the
+     * endings that stop the foreground service is reached. This runs when the flasher has
+     * returned: the drive is let go and no more progress can be posted, so the service and its
+     * progress notification end here and nothing brings them back. A result posted earlier is
+     * never touched: a finished write has no coroutine left to cancel.
+     */
+    private fun endKeepAliveAfterLeaving() {
+        notifications.stopKeepAlive()
+        notifications.dismissProgress()
+    }
+
     private fun FlashUiState.toPhase(): Phase = when {
         isStopping -> Phase.STOPPING
         isErasing -> Phase.ERASING
@@ -334,6 +346,7 @@ class FlashViewModel(
                     notifications.postProgress(p, Phase.ERASING)
                 }
             } catch (e: CancellationException) {
+                endKeepAliveAfterLeaving()
                 throw e
             } catch (e: Exception) {
                 // Nothing says how far it got, so it may have reached the drive.
@@ -383,6 +396,7 @@ class FlashViewModel(
                     notifications.postProgress(p, Phase.VERIFYING)
                 }
             ) } catch (e: CancellationException) {
+                endKeepAliveAfterLeaving()
                 throw e
             } catch (e: Exception) {
                 // The flasher turns its own failures into results; anything that still gets out
