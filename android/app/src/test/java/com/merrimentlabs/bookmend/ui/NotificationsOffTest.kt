@@ -57,7 +57,15 @@ class NotificationsOffTest {
     private fun s(id: Int) = context.getString(id)
     private val done = AtomicBoolean(false)
 
-    @After fun stopTheWrite() = done.set(true)
+    /**
+     * Ends the write and waits for the screen to show its end, while the screen is still up. A write
+     * left to be canceled by the screen's own end finishes on the main thread later, and can land
+     * after this test's Android is gone, inside the next test.
+     */
+    @After fun stopTheWrite() {
+        done.set(true)
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(s(R.string.flash_cancel_and_reset)).fetchSemanticsNodes().isEmpty() }
+    }
 
     private val device: UsbDevice = Shadow.newInstanceOf(UsbDevice::class.java).also {
         org.robolectric.util.ReflectionHelpers.setField(it, "mName", "/dev/bus/usb/001/002")
