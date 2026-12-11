@@ -68,23 +68,27 @@ class RecoveryRepository(
 
     suspend fun load(family: DeviceFamily): CatalogResult = mutex.withLock {
         cache[family]?.let { return@withLock CatalogResult.Loaded(it) }
-        val images = withContext(io) {
+        val parts = withContext(io) {
             when (family) {
-                DeviceFamily.CHROMEBOOK ->
-                    fetch(CHROMEOS_URL) { CatalogParser.chromeOs(it, isFlex = false) } +
-                        fetch(FLEX_URL) { CatalogParser.chromeOs(it, isFlex = true) }
-                DeviceFamily.GOOGLEBOOK -> fetch(GOOGLEBOOK_URL) { CatalogParser.googlebook(it) }
+                DeviceFamily.CHROMEBOOK -> listOf(
+                    fetch(CHROMEOS_URL) { CatalogParser.chromeOs(it, isFlex = false) },
+                    fetch(FLEX_URL) { CatalogParser.chromeOs(it, isFlex = true) },
+                )
+                DeviceFamily.GOOGLEBOOK -> listOf(fetch(GOOGLEBOOK_URL) { CatalogParser.googlebook(it) })
             }
         }
+        val images = parts.filterNotNull().flatten()
         if (images.isEmpty()) return@withLock CatalogResult.Unavailable
-        cache[family] = images
+        // Kept only when every catalog answered: a list missing one is fetched again on the next load.
+        if (null !in parts) cache[family] = images
         CatalogResult.Loaded(images)
     }
 
-    private inline fun fetch(url: String, parse: (String) -> List<CatalogImage>): List<CatalogImage> =
+    /** The catalog at [url], parsed; null when it couldn't be fetched. */
+    private inline fun fetch(url: String, parse: (String) -> List<CatalogImage>): List<CatalogImage>? =
         try {
             parse(fetcher.get(url))
         } catch (e: IOException) {
-            emptyList()
+            null
         }
 }

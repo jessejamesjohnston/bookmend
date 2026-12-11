@@ -114,6 +114,20 @@ class CatalogTest {
     }
 
     @Test
+    fun aCatalogMissingAPartIsLoadedAgainOnTheNextVisit() = runTest {
+        // The main catalog is down and Flex answers: the list on screen holds Flex alone.
+        val bodies = mutableMapOf(RecoveryRepository.FLEX_URL to CatalogFixtures.flex)
+        val fetcher = object : CatalogFetcher {
+            override fun get(url: String) = bodies[url] ?: throw IOException("offline")
+        }
+        val repo = RecoveryRepository(fetcher, StandardTestDispatcher(testScheduler))
+        assertEquals(1, (repo.load(DeviceFamily.CHROMEBOOK) as CatalogResult.Loaded).images.size)
+
+        bodies[RecoveryRepository.CHROMEOS_URL] = CatalogFixtures.chromeOs
+        assertEquals("the models that were missing", 7, (repo.load(DeviceFamily.CHROMEBOOK) as CatalogResult.Loaded).images.size)
+    }
+
+    @Test
     fun anOfflineLoadIsNotCached() = runTest {
         val bodies = mutableMapOf<String, String>()
         val fetcher = object : CatalogFetcher {
