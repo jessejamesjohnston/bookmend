@@ -111,12 +111,8 @@ fun EraseScreen(
             }
         }
 
-        Text(
-            text = uiState.stepText,
-            style = if (uiState.isFinished) MaterialTheme.typography.titleLargeEmphasized else MaterialTheme.typography.titleLarge,
-            modifier = Modifier.padding(bottom = 16.dp),
-            textAlign = TextAlign.Center
-        )
+        // Announced as it changes, so a screen reader hears the result when the erase ends.
+        StatusLine(uiState.stepText, isFinished = uiState.isFinished, bottomGap = 16.dp)
 
         uiState.detailText?.let { detail ->
             Text(
