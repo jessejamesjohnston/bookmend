@@ -40,7 +40,7 @@ class StringStyleTest {
         /** Exceptions, keyed by rule and resource name. Each value is the reason. */
         val ALLOWED: Map<Pair<Rule, String>, String> = mapOf(
             (Rule.SINGLE_SENTENCE_PERIOD to "about_description") to
-                "The tagline is quoted word for word, period included, wherever Bookmend is described (house rule 14).",
+                "The tagline is quoted word for word, period included, wherever Bookmend is described.",
         )
 
         val UK_SPELLINGS = Regex(
