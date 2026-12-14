@@ -97,11 +97,12 @@ internal fun cardFit(width: Dp, name: Dp): CardFit {
 }
 
 /** The family step's column cap: two cards of about 310dp, against 270dp in the usual 600dp column. */
-private val FamilyColumnMaxWidth = 680.dp
+internal val FamilyColumnMaxWidth = 680.dp
 
 /** Side by side, each card gets at least this width; narrower, they stack. */
 private val CardMinWidth = 260.dp
-private val CardGap = 12.dp
+/** The family's gap between stacked items, kept side by side too. */
+private val CardGap = 8.dp
 
 /**
  * The choices side by side or stacked, and always the same size: every card takes the width it is

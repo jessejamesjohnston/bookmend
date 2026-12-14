@@ -82,6 +82,18 @@ class FamilyCardsTest {
         assertEquals("side by side", chromebook.top, googlebook.top, 1f)
     }
 
+    /** The two choices sit 8dp apart, the family's gap between stacked items, side by side too. */
+    private fun eightApart(sideBySide: Boolean) {
+        compose.setContent { BookmendTheme { Surface(color = MaterialTheme.colorScheme.background) { FamilyScreen(selected = null, onChoose = {}) } } }
+        val chromebook = card(R.string.family_chromebook)
+        val googlebook = card(R.string.family_googlebook)
+        val gap = if (sideBySide) googlebook.left - chromebook.right else googlebook.top - chromebook.bottom
+        assertEquals("the gap between the cards, in dp", 8f, with(compose.density) { gap.toDp().value }, 0.5f)
+    }
+
+    @Test @Config(qualifiers = "w412dp-h860dp-xxhdpi") fun stackedOnAPhoneTheCardsAreEightApart() = eightApart(sideBySide = false)
+    @Test @Config(qualifiers = "w1280dp-h800dp-xhdpi") fun sideBySideOnATabletTheCardsAreEightApart() = eightApart(sideBySide = true)
+
     @Test @Config(qualifiers = "w1040dp-h700dp-mdpi") fun theHintsFitTwoLinesInTheDeclaredWindow() = hintsFitTwoLines("hints-1040x700")
     @Test @Config(qualifiers = "w1120dp-h700dp-mdpi") fun theHintsFitTwoLinesAt1120() = hintsFitTwoLines("hints-1120x700")
     @Test @Config(qualifiers = "w1280dp-h800dp-mdpi") fun theHintsFitTwoLinesAt1280() = hintsFitTwoLines("hints-1280x800")
