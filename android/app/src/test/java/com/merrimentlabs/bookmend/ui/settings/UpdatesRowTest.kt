@@ -59,6 +59,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
@@ -324,6 +325,46 @@ class UpdatesRowTest {
         compose.onNodeWithText("Allow notifications").performScrollTo().performClick()
         answer(granted = true)
         compose.onNodeWithText(note).assertDoesNotExist()
+    }
+
+    private fun pressFromTheKeyboard(node: androidx.compose.ui.test.SemanticsNodeInteraction) {
+        node.performScrollTo().requestFocus()
+        node.performKeyInput { pressKey(Key.Enter) }
+        compose.waitForIdle()
+    }
+
+    private fun noteButton(label: String) = compose.onNode(hasText(label) and hasClickAction())
+
+    /** The sentence's buttons leave with it, so the keyboard's place moves to the note that replaces it. */
+    @Test
+    fun afterNotNowFromTheKeyboardFocusLandsOnTheNote() {
+        openSettings()
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        pressFromTheKeyboard(switch())
+        pressFromTheKeyboard(compose.onNodeWithText("Not now"))
+        noteButton("Allow notifications").assertIsFocused()
+    }
+
+    @Test
+    fun afterDontAllowFromTheKeyboardFocusLandsOnTheNote() {
+        openSettings()
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        pressFromTheKeyboard(switch())
+        pressFromTheKeyboard(compose.onNodeWithText("Continue"))
+        answer(granted = false, androidAsksAgain = true)
+        noteButton("Allow notifications").assertIsFocused()
+        // Refused for good from the note: the button changes, and focus stays in the note.
+        pressFromTheKeyboard(noteButton("Allow notifications"))
+        answer(granted = false, androidAsksAgain = false)
+        noteButton("Open Settings").assertIsFocused()
+    }
+
+    @Test
+    fun afterATapOnNotNowNothingTakesFocus() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        compose.onNodeWithText("Not now").performScrollTo().performClick()
+        noteButton("Allow notifications").assertIsNotFocused()
     }
 
     @Test

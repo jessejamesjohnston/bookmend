@@ -29,6 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -37,9 +38,12 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -77,7 +81,21 @@ internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit, order: 
         notificationsOff = weekly && !asking && !WeeklyUpdateCheck.appNotificationsOn(context)
         canAsk = NotificationAsk.androidWillAsk(context)
     }
-    fun answered() { asking = false; prefs.askPending = false; refreshNote() }
+    // The sentence's buttons, or Android's question, go away with the answer, and the keyboard's
+    // place would go with them; it moves to the note that replaces them. A tap moves nothing.
+    val noteFocus = remember { FocusRequester() }
+    var focusNote by remember { mutableStateOf(false) }
+    val inputModes = LocalInputModeManager.current
+    fun answered() {
+        asking = false
+        prefs.askPending = false
+        refreshNote()
+        focusNote = inputModes.inputMode == InputMode.Keyboard
+    }
+    LaunchedEffect(focusNote) {
+        if (focusNote && notificationsOff) noteFocus.requestFocus()
+        focusNote = false
+    }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         NotificationAsk.recordAnswer(context, granted)
         answered()
@@ -155,6 +173,7 @@ internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit, order: 
             text = stringResource(R.string.update_notifications_off),
             canAsk = canAsk,
             modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            buttonModifier = Modifier.focusRequester(noteFocus),
             onAllow = {
                 // Shown only while Android would ask, which is Android 13 and newer.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

@@ -29,21 +29,29 @@ import androidx.compose.ui.unit.dp
  *
  * @param stacked The button sits under the centered sentence, for a note with the width to itself;
  *   otherwise at the end of the sentence's line, for a note under a settings row.
+ * @param buttonModifier For the button, whichever it is, so a caller can move focus to it.
  */
 @Composable
-internal fun NotificationsOffNote(text: String, canAsk: Boolean, onAllow: () -> Unit, modifier: Modifier = Modifier, stacked: Boolean = false) {
+internal fun NotificationsOffNote(
+    text: String,
+    canAsk: Boolean,
+    onAllow: () -> Unit,
+    modifier: Modifier = Modifier,
+    stacked: Boolean = false,
+    buttonModifier: Modifier = Modifier,
+) {
     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.medium, modifier = modifier) {
         val style = MaterialTheme.typography.bodyMedium
         val color = MaterialTheme.colorScheme.onSecondaryContainer
         if (stacked) {
             Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(text, style = style, color = color, textAlign = TextAlign.Center)
-                WayBackButton(canAsk, onAllow)
+                WayBackButton(canAsk, onAllow, buttonModifier)
             }
         } else {
             Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(text, style = style, color = color, modifier = Modifier.weight(1f))
-                WayBackButton(canAsk, onAllow)
+                WayBackButton(canAsk, onAllow, buttonModifier)
             }
         }
     }
@@ -51,13 +59,13 @@ internal fun NotificationsOffNote(text: String, canAsk: Boolean, onAllow: () -> 
 
 /** "Allow notifications" while Android would show its question, "Open Settings" once it won't. */
 @Composable
-private fun WayBackButton(canAsk: Boolean, onAllow: () -> Unit) {
+private fun WayBackButton(canAsk: Boolean, onAllow: () -> Unit, modifier: Modifier) {
     val context = LocalContext.current
     if (canAsk) {
-        TextButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onAllow) { Text(stringResource(R.string.action_allow_notifications)) }
+        TextButton(modifier = modifier.minButtonHeight().focusRing(CircleShape), onClick = onAllow) { Text(stringResource(R.string.action_allow_notifications)) }
     } else {
         TextButton(
-            modifier = Modifier.minButtonHeight().focusRing(CircleShape),
+            modifier = modifier.minButtonHeight().focusRing(CircleShape),
             onClick = { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
         ) { Text(stringResource(R.string.action_open_settings)) }
     }
