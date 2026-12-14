@@ -4,6 +4,39 @@ All notable changes to Bookmend are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
 `versionName`. Builds made before 0.1.0 were private tests and were not published.
 
+## [0.1.2] - 2026-12-14
+
+### Changed
+
+- Every button with words on it is drawn at least 48 dp tall, as tall as the area that answers a
+  tap. Buttons were drawn 40 dp tall.
+- On the Device step, the Chromebook and Googlebook cards sit 8 dp apart, closer than before.
+- In a wide window, the step label at the top (Device, then Drive) starts where the step's own
+  content starts, on the Device step, the Chromebook search and the Drive step.
+- On the write screen, when Bookmend's notifications are off and Android would still ask, the note
+  offers Allow notifications, which asks again, as the updates row in Settings already did. It
+  offers Open Settings once Android won't ask.
+- Open-source notices says "Tap any to read its license".
+
+### Fixed
+
+- A hold to erase ends as soon as focus leaves the button (Tab to Cancel, for example) or
+  Bookmend's window loses focus, so an erase can no longer finish with nothing held on the button.
+- A picked image file that gives no bytes when the write starts (a cloud file that comes back
+  empty, for example) is refused with "Can't use that file", and nothing is sent to the drive.
+  Before, a file with no stated size was reported as written, and one with a stated size was
+  reported as possibly partly written, with an erase offered.
+- After writing a ChromeOS Flex installer, the finished screen no longer shows the Chromebook
+  recovery keys. Flex installs on a PC or a Mac, which has no such keys.
+- When one of Google's catalogs can't be loaded, the shorter model list is not kept: choosing the
+  family again loads every catalog again, instead of showing the short list until Bookmend is
+  closed.
+- The keyboard focus ring on full-width rows (Settings rows, the updates row, models in the list
+  and the matches of a model name search) is drawn inside the row, so it is no longer cut off.
+- The result of Erase a USB drive is announced by screen readers such as TalkBack.
+- In Settings, after Not now or Don't allow is answered from the keyboard, focus lands on the
+  note's button (Allow notifications or Open Settings) instead of on nothing.
+
 ## [0.1.1] - 2026-12-04
 
 ### Changed
@@ -95,5 +128,6 @@ The first public release.
 - A drive's size that couldn't be read says so, and selecting it reads again. The erase sheet
   opens only for a drive whose size was read.
 
+[0.1.2]: https://github.com/jessejamesjohnston/bookmend/releases/tag/v0.1.2
 [0.1.1]: https://github.com/jessejamesjohnston/bookmend/releases/tag/v0.1.1
 [0.1.0]: https://github.com/jessejamesjohnston/bookmend/releases/tag/v0.1.0
