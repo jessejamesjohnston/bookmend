@@ -43,11 +43,12 @@ import com.merrimentlabs.bookmend.usb.DriveRequirement
 @Composable
 fun StepLayout(
     modifier: Modifier = Modifier,
-    maxWidth: Dp = 600.dp,
+    maxWidth: Dp = StepColumnMaxWidth,
     actions: @Composable ColumnScope.() -> Unit = NoActions,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    if (actions !== NoActions && isShortWindow() && isWideWindow()) {
+    val column = stepColumn(maxWidth, hasActions = actions !== NoActions)
+    if (column == null) {
         Row(
             modifier.fillMaxSize().navigationBarsPadding().padding(horizontal = 24.dp),
             horizontalArrangement = Arrangement.spacedBy(32.dp)
@@ -65,13 +66,13 @@ fun StepLayout(
         }
         return
     }
-    Column(modifier.wizardContentWidth(maxWidth)) {
+    Column(modifier.wizardContentWidth(column)) {
         Column(
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 8.dp),
+                .padding(horizontal = StepGutter, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             content = content
         )
@@ -87,6 +88,21 @@ fun StepLayout(
         )
     }
 }
+
+/**
+ * The cap of the centered column [StepLayout] lays a step out in, or null on a wide, short window
+ * for a step with actions, where they sit beside content that starts at the window's edge. The
+ * top bar's step indicator reads it too, to start where the step's content starts.
+ */
+@Composable
+internal fun stepColumn(maxWidth: Dp = StepColumnMaxWidth, hasActions: Boolean): Dp? =
+    if (hasActions && isShortWindow() && isWideWindow()) null else maxWidth
+
+/** A step's usual column cap. */
+private val StepColumnMaxWidth = 600.dp
+
+/** The space between a step's column edge and its content. */
+internal val StepGutter = 24.dp
 
 /** A step with no actions: [StepLayout] then reserves no room for them. */
 private val NoActions: @Composable ColumnScope.() -> Unit = {}

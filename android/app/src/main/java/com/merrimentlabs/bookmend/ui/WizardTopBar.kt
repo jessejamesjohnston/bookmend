@@ -23,8 +23,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
+import com.merrimentlabs.bookmend.ui.screens.FamilyColumnMaxWidth
+import com.merrimentlabs.bookmend.ui.screens.StepGutter
+import com.merrimentlabs.bookmend.ui.screens.stepColumn
+import kotlin.math.roundToInt
 
 /**
  * The bar over every screen: the step indicator or a screen's name, back (or close while a
@@ -49,7 +59,7 @@ internal fun WizardTopBar(
         title = {
             // Outside the wizard's steps the bar is empty: the erase screens carry their own
             // headline, and Settings and its notices page have their own bar.
-            if (route != null && route.step > 0) WizardSteps(current = route.step)
+            if (route != null && route.step > 0) WizardSteps(current = route.step, modifier = Modifier.startAtColumn(stepColumnOf(route)))
         },
         navigationIcon = {
             when {
@@ -87,4 +97,47 @@ internal fun WizardTopBar(
         },
         colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
     )
+}
+
+/**
+ * The centered column the step at [route] lays out in, as its screen sets it, or null for a step
+ * whose content is not one centered column: the model browser's list and versions panes, and the
+ * write screen, whose layout changes as the write runs.
+ */
+@Composable
+private fun stepColumnOf(route: Route): Dp? = when (route) {
+    Route.Family -> stepColumn(FamilyColumnMaxWidth, hasActions = false)
+    Route.Identify -> stepColumn(hasActions = true)
+    Route.Drive -> stepColumn(hasActions = false)
+    else -> null
+}
+
+/**
+ * Moves the bar's title along to start where the content of a centered column of [maxWidth]
+ * starts, so in a wide window the step indicator sits over the step rather than at the window's
+ * edge. It never moves before its usual place after back (a phone, where the column fills the
+ * window) or past the bar's end. The column is centered between the side system bars, as the
+ * scaffold places the content. Bookmend lays out left to right only.
+ */
+@Composable
+private fun Modifier.startAtColumn(maxWidth: Dp?): Modifier {
+    if (maxWidth == null) return this
+    val sides = ScaffoldDefaults.contentWindowInsets
+    return layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints.copy(minWidth = 0))
+        val width = if (constraints.hasBoundedWidth) constraints.maxWidth else placeable.width
+        val left = sides.getLeft(this, LayoutDirection.Ltr)
+        val right = sides.getRight(this, LayoutDirection.Ltr)
+        val column = maxWidth.roundToPx()
+        val gutter = StepGutter.roundToPx()
+        layout(width, placeable.height) {
+            val here = coordinates
+            val x = if (here == null) 0 else {
+                val content = here.findRootCoordinates().size.width - left - right
+                val columnStart = left + ((content - column) / 2).coerceAtLeast(0) + gutter
+                (columnStart - here.positionInRoot().x.roundToInt()).coerceIn(0, (width - placeable.width).coerceAtLeast(0))
+            }
+            placeable.place(x, 0)
+        }
+    }
 }
