@@ -208,6 +208,40 @@ class UsbFlasherTest {
         assertEquals(1, connector.releases)
     }
 
+    /** What unzipping [zip] to the end of its first entry throws, as the write meets it. */
+    private fun unzipFailure(zip: ByteArray): Throwable? = runCatching {
+        java.util.zip.ZipInputStream(zip.inputStream()).use { it.nextEntry; it.readBytes() }
+    }.exceptionOrNull()
+
+    /**
+     * A catalog download (not a picked file) that breaks mid-write keeps the drive-failure words,
+     * marked as a transfer failure: that mark is what makes an unplug afterwards say the drive may
+     * be partly written (FlashViewModelTest.unpluggingAfterAFailedCheckWithdrawsTryAgain). The
+     * lost-download sentence would drop that warning, though the drive already holds part of an image.
+     */
+    private suspend fun aBrokenDownloadKeepsTheDriveFailureWords(served: ByteArray) {
+        val zip = zipOf("image.bin" to image)
+        val (result, connector) = flash(drive(), BytesSource(served, isZip = true), expectedSha1 = sha1Hex(zip))
+        assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_write_failed), fromTransfers = true), result)
+        assertEquals(1, connector.releases)
+    }
+
+    @Test
+    fun aDownloadWhoseZipEndsEarlyKeepsTheDriveFailureWords() = runTest {
+        val zip = zipOf("image.bin" to image)
+        val cut = zip.copyOf(zip.size / 2)
+        assertTrue("the zip ends early", unzipFailure(cut) is java.io.EOFException)
+        aBrokenDownloadKeepsTheDriveFailureWords(cut)
+    }
+
+    @Test
+    fun aDownloadWhoseZipIsDamagedKeepsTheDriveFailureWords() = runTest {
+        val zip = zipOf("image.bin" to image)
+        val damaged = zip.copyOf().also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() }
+        assertTrue("the zip is damaged", unzipFailure(damaged) is java.util.zip.ZipException)
+        aBrokenDownloadKeepsTheDriveFailureWords(damaged)
+    }
+
     @Test
     fun aPickedZipThatEndsEarlyBlamesTheFileAndOffersTheErase() = runTest {
         val zip = zipOf("image.bin" to image)

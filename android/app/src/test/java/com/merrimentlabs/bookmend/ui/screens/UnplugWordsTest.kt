@@ -69,9 +69,9 @@ class UnplugWordsTest {
     private fun catalog(bytes: Long = image.size.toLong(), digest: String = sha1Hex(zip)) =
         ImageToWrite.Download("https://example.test/r.zip", ExpectedDigest.sha1(digest), bytes)
 
-    private fun vm(drive: FakeMassStorage, image: ImageToWrite = catalog(), path: String = "/dev/bus/usb/007/${nextPath++}", served: ByteArray = zip): Pair<FlashViewModel, String> {
+    private fun vm(drive: FakeMassStorage, image: ImageToWrite = catalog(), path: String = "/dev/bus/usb/007/${nextPath++}"): Pair<FlashViewModel, String> {
         val grant = WriteGrant(device(path))
-        return FlashViewModel(app, FlashRequest(grant, image, DeviceFamily.CHROMEBOOK, null), UsbFlasher(app, FakeDriveConnector(drive), BytesSource(served, isZip = true))) to path
+        return FlashViewModel(app, FlashRequest(grant, image, DeviceFamily.CHROMEBOOK, null), UsbFlasher(app, FakeDriveConnector(drive), BytesSource(zip, isZip = true))) to path
     }
 
     private fun FlashViewModel.finished(): FlashUiState = runBlocking { withTimeout(10_000) { uiState.first { it.isFinished } } }
@@ -112,39 +112,6 @@ class UnplugWordsTest {
         vm.finished()
         UsbDetachLog.detached(path)
         assertEquals(s(R.string.error_drive_unplugged), vm.uiState.value.stepText)
-    }
-
-    /** What unzipping [zip] to the end of its first entry throws, as the write meets it. */
-    private fun unzipFailure(zip: ByteArray): Throwable? = runCatching {
-        java.util.zip.ZipInputStream(zip.inputStream()).use { it.nextEntry; it.readBytes() }
-    }.exceptionOrNull()
-
-    /**
-     * A catalog download (not a picked file) that breaks mid-write stops with the drive-failure
-     * words, so an unplug afterwards says the drive may be partly written. Blaming the download
-     * instead would drop that warning once the drive is unplugged, though the drive already holds
-     * part of an image.
-     */
-    private fun aBrokenDownloadThenAnUnplugSaysPartlyWritten(served: ByteArray) {
-        val (vm, path) = vm(FakeMassStorage(4096), served = served)
-        vm.start()
-        assertEquals(s(R.string.error_write_failed), vm.finished().stepText)
-        UsbDetachLog.detached(path)
-        assertEquals(s(R.string.error_drive_unplugged), vm.uiState.value.stepText)
-    }
-
-    @Test
-    fun aDownloadThatEndsEarlyThenAnUnplugSaysTheDriveMayBePartlyWritten() {
-        val cut = zip.copyOf(zip.size / 2)
-        assertTrue("the zip ends early", unzipFailure(cut) is java.io.EOFException)
-        aBrokenDownloadThenAnUnplugSaysPartlyWritten(cut)
-    }
-
-    @Test
-    fun aDamagedDownloadThenAnUnplugSaysTheDriveMayBePartlyWritten() {
-        val damaged = zip.copyOf().also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() }
-        assertTrue("the zip is damaged", unzipFailure(damaged) is java.util.zip.ZipException)
-        aBrokenDownloadThenAnUnplugSaysPartlyWritten(damaged)
     }
 
     @Test
