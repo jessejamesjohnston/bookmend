@@ -201,7 +201,7 @@ class UsbFlasherTest {
     }
 
     @Test
-    fun aTruncatedDownloadIsAnErrorNotACrash() = runTest {
+    fun aTruncatedPickedZipIsAnErrorNotACrash() = runTest {
         val zip = zipOf("image.bin" to image)
         val (result, connector) = flash(drive(), BytesSource(zip.copyOf(zip.size / 2), isZip = true))
         assertTrue(result is UsbFlasher.Result.WriteError)

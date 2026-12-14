@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import androidx.lifecycle.SavedStateHandle
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
@@ -41,9 +43,11 @@ class StepIndicatorTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
     private val context: Context = ApplicationProvider.getApplicationContext()
 
+    private lateinit var nav: NavHostController
+
     private fun openFamilyStep() {
         val wizard = WizardViewModel(SavedStateHandle(), RecoveryRepository(CatalogFetcher { throw IOException("offline") }, Dispatchers.Unconfined))
-        compose.setContent { BookmendTheme { Surface { RecoveryApp(wizard = wizard) } } }
+        compose.setContent { BookmendTheme { Surface { nav = rememberNavController(); RecoveryApp(wizard = wizard, navController = nav) } } }
         compose.onNode(hasText(context.getString(R.string.welcome_start)) and hasClickAction()).performClick()
         compose.waitForIdle()
     }
@@ -61,6 +65,19 @@ class StepIndicatorTest {
         compose.waitForIdle()
         assertEquals("on the identify step", identifyTitle().box().left, steps().box().left, 1f)
     }
+
+    /** The drive step has no actions and the usual 600dp column; no drive is plugged in, and none is held. */
+    private fun startsWithTheDriveStep() {
+        openFamilyStep()
+        compose.runOnIdle { nav.navigate(Route.Drive.pattern) }
+        compose.waitForIdle()
+        val steps = compose.onNode(hasContentDescription("Step 2 of 3: Drive")).box()
+        val title = compose.onNode(hasText(context.getString(R.string.drive_title))).box()
+        assertEquals("on the drive step", title.left, steps.left, 1f)
+    }
+
+    @Test @Config(qualifiers = "w1280dp-h800dp-xhdpi") fun onTheDriveStepOnATabletOnItsSide() = startsWithTheDriveStep()
+    @Test @Config(qualifiers = "w800dp-h1280dp-xhdpi") fun onTheDriveStepOnATabletUpright() = startsWithTheDriveStep()
 
     @Test @Config(qualifiers = "w1280dp-h800dp-xhdpi") fun onATabletOnItsSide() = startsWithTheContent()
     @Test @Config(qualifiers = "w800dp-h1280dp-xhdpi") fun onATabletUpright() = startsWithTheContent()
