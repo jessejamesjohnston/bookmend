@@ -21,7 +21,7 @@ All notable changes to Bookmend are recorded here. The format follows
 ### Fixed
 
 - A hold to erase ends as soon as focus leaves the button (Tab to Cancel, for example) or
-  Bookmend's window loses focus, so an erase can no longer finish with nothing held on the button.
+  Bookmend's window loses focus.
 - A picked image file that gives no bytes when the write starts (a cloud file that comes back
   empty, for example) is refused with "Can't use that file", and nothing is sent to the drive.
   Before, a file with no stated size was reported as written, and one with a stated size was
