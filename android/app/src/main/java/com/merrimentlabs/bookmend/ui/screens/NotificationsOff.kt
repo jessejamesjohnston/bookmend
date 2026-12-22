@@ -17,7 +17,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
@@ -28,9 +32,11 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
  *
  * @property off The answer is in and notifications are off, so the screen says so.
  * @property canAsk Android would still show its question, so the note can ask it again.
- * @property ask Asks Android's question again.
+ * @property ask Asks Android's question again, from the note.
+ * @property noteFocus On the note's button, whichever it is.
+ * @property actionFocus On the write's own button (stop, or skip the check).
  */
-internal class WriteNotifications(val off: Boolean, val canAsk: Boolean, val ask: () -> Unit)
+internal class WriteNotifications(val off: Boolean, val canAsk: Boolean, val ask: () -> Unit, val noteFocus: FocusRequester, val actionFocus: FocusRequester)
 
 /**
  * Asks for the notification permission at the moment the write starts (the progress and the
@@ -46,6 +52,14 @@ internal fun askForNotificationsThenStart(start: () -> Unit): WriteNotifications
     var answered by remember { mutableStateOf(false) }
     var off by remember { mutableStateOf(false) }
     var canAsk by remember { mutableStateOf(false) }
+    // The note's button goes away with the answer, or turns into the other one, and the keyboard's
+    // place would go with it: it moves to the button that took over, or with no note left, to the
+    // write's own. An answer to the question asked as the write starts, or a tap, moves nothing.
+    val noteFocus = remember { FocusRequester() }
+    val actionFocus = remember { FocusRequester() }
+    var askedFromNote by remember { mutableStateOf(false) }
+    var placeFocus by remember { mutableStateOf(false) }
+    val inputModes = LocalInputModeManager.current
     fun read() {
         off = notificationsOff(context)
         canAsk = NotificationAsk.androidWillAsk(context)
@@ -54,6 +68,13 @@ internal fun askForNotificationsThenStart(start: () -> Unit): WriteNotifications
         NotificationAsk.recordAnswer(context, granted)
         read()
         answered = true
+        placeFocus = askedFromNote && inputModes.inputMode == InputMode.Keyboard
+        askedFromNote = false
+    }
+    LaunchedEffect(placeFocus) {
+        // The erase after a stop has no button to land on.
+        if (placeFocus) runCatching { (if (off) noteFocus else actionFocus).requestFocus() }
+        placeFocus = false
     }
     // The permission exists from Android 13; before it Android has no question to show.
     fun ask() {
@@ -75,7 +96,7 @@ internal fun askForNotificationsThenStart(start: () -> Unit): WriteNotifications
         if (answered) read()
         onPauseOrDispose {}
     }
-    return WriteNotifications(off = answered && off, canAsk = canAsk, ask = ::ask)
+    return WriteNotifications(off = answered && off, canAsk = canAsk, ask = { askedFromNote = true; ask() }, noteFocus, actionFocus)
 }
 
 private fun notificationsOff(context: Context) = !NotificationManagerCompat.from(context).areNotificationsEnabled()
@@ -89,5 +110,6 @@ internal fun WriteNotificationsOffNote(notifications: WriteNotifications) {
         onAllow = notifications.ask,
         modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
         stacked = true,
+        buttonModifier = Modifier.focusRequester(notifications.noteFocus),
     )
 }

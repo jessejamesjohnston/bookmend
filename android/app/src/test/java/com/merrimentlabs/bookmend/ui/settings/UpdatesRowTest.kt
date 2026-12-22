@@ -359,6 +359,37 @@ class UpdatesRowTest {
         noteButton("Open Settings").assertIsFocused()
     }
 
+    /** Allowed, there is no note to land on: the keyboard's place goes back to the switch that asked. */
+    @Test
+    fun afterAllowFromTheKeyboardFocusLandsOnTheSwitch() {
+        openSettings()
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        pressFromTheKeyboard(switch())
+        pressFromTheKeyboard(compose.onNodeWithText("Continue"))
+        answer(granted = true)
+        switch().assertIsFocused()
+    }
+
+    @Test
+    fun allowedFromTheNoteByKeyboardFocusLandsOnTheSwitch() {
+        openSettings()
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        pressFromTheKeyboard(switch())
+        pressFromTheKeyboard(compose.onNodeWithText("Not now"))
+        pressFromTheKeyboard(noteButton("Allow notifications"))
+        answer(granted = true)
+        switch().assertIsFocused()
+    }
+
+    @Test
+    fun afterATapOnContinueAndAllowNothingTakesFocus() {
+        openSettings()
+        switch().performScrollTo().performClick()
+        compose.onNodeWithText("Continue").performScrollTo().performClick()
+        answer(granted = true)
+        switch().assertIsNotFocused()
+    }
+
     @Test
     fun afterATapOnNotNowNothingTakesFocus() {
         openSettings()

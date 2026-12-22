@@ -29,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -145,13 +146,14 @@ fun FlashScreen(
         stopAnsweredByCheck = stopAnsweredByCheck,
         onSkipCheck = viewModel::skipVerification,
         onStop = { confirmingStop = true },
+        actionModifier = Modifier.focusRequester(notifications.actionFocus),
         note = { if (notifications.off) WriteNotificationsOffNote(notifications) },
     )
 }
 
 /**
  * The write, the check or the reset under way. [progress] is the bar's own, animated between
- * [uiState]'s steps; [note] sits under a write's or a check's action.
+ * [uiState]'s steps; [actionModifier] is for a write's or a check's button, and [note] sits under it.
  */
 @Composable
 internal fun WorkingLayout(
@@ -162,6 +164,7 @@ internal fun WorkingLayout(
     stopAnsweredByCheck: Boolean = false,
     onSkipCheck: () -> Unit,
     onStop: () -> Unit,
+    actionModifier: Modifier = Modifier,
     note: @Composable () -> Unit = {},
 ) {
     Column(
@@ -191,7 +194,8 @@ internal fun WorkingLayout(
                         backDuringCheck = backDuringCheck,
                         stopAnsweredByCheck = stopAnsweredByCheck,
                         onSkipCheck = onSkipCheck,
-                        onStop = onStop
+                        onStop = onStop,
+                        actionModifier = actionModifier
                     )
                     note()
                 }

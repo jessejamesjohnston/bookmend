@@ -82,19 +82,21 @@ internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit, order: 
         canAsk = NotificationAsk.androidWillAsk(context)
     }
     // The sentence's buttons, or Android's question, go away with the answer, and the keyboard's
-    // place would go with them; it moves to the note that replaces them. A tap moves nothing.
+    // place would go with them; it moves to the note that replaces them, or with notifications
+    // allowed, when there is no note, to the switch that started it all. A tap moves nothing.
     val noteFocus = remember { FocusRequester() }
-    var focusNote by remember { mutableStateOf(false) }
+    val switchFocus = remember { FocusRequester() }
+    var placeFocus by remember { mutableStateOf(false) }
     val inputModes = LocalInputModeManager.current
     fun answered() {
         asking = false
         prefs.askPending = false
         refreshNote()
-        focusNote = inputModes.inputMode == InputMode.Keyboard
+        placeFocus = inputModes.inputMode == InputMode.Keyboard
     }
-    LaunchedEffect(focusNote) {
-        if (focusNote && notificationsOff) noteFocus.requestFocus()
-        focusNote = false
+    LaunchedEffect(placeFocus) {
+        if (placeFocus) (if (notificationsOff) noteFocus else switchFocus).requestFocus()
+        placeFocus = false
     }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         NotificationAsk.recordAnswer(context, granted)
@@ -123,7 +125,7 @@ internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit, order: 
         switchLabel = stringResource(R.string.update_weekly),
         // While the bar shows, its buttons are the next Tab stops after the row, then the switch.
         rowModifier = if (order == null) Modifier else Modifier.focusRequester(order.origin).focusProperties { if (barShowing) next = order.first },
-        switchModifier = if (order == null) Modifier else Modifier.focusRequester(order.then).focusProperties { if (barShowing) previous = order.last },
+        switchModifier = if (order == null) Modifier.focusRequester(switchFocus) else Modifier.focusRequester(switchFocus).focusRequester(order.then).focusProperties { if (barShowing) previous = order.last },
         checked = weekly,
         onCheckedChange = { on ->
             weekly = on

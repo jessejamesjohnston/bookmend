@@ -1,5 +1,6 @@
 package com.merrimentlabs.bookmend.ui
 
+import com.merrimentlabs.bookmend.ui.screens.EveryWriteReturns
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.ui.screens.FlashScreen
 import com.merrimentlabs.bookmend.ui.theme.BookmendTheme
@@ -23,11 +24,21 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.material3.Surface
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.atomic.AtomicBoolean
@@ -37,6 +48,7 @@ import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.ExternalResource
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -51,7 +63,12 @@ import org.robolectric.util.ReflectionHelpers
 @RunWith(RobolectricTestRunner::class)
 class NotificationsOffTest {
 
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 0) val writes = EveryWriteReturns()
+    /** The window opens in touch mode, as on a phone; the keyboard tests switch it. */
+    @get:Rule(order = 0) val touch = object : ExternalResource() {
+        override fun before() = InstrumentationRegistry.getInstrumentation().setInTouchMode(true)
+    }
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private fun s(id: Int) = context.getString(id)
@@ -82,10 +99,13 @@ class NotificationsOffTest {
         }, -1, isZip = false))
     }
 
+    private lateinit var inputMode: InputModeManager
+
     private fun startAWrite() {
         val request = FlashRequest(WriteGrant(device), ImageToWrite.LocalFile("content://test/r.bin"), null, null)
         compose.setContent {
             BookmendTheme {
+                inputMode = LocalInputModeManager.current
                 Surface {
                     FlashScreen({ request }, onFinish = {}, flasher = { app: Application -> UsbFlasher(app, FakeDriveConnector(FakeMassStorage(4096)), trickle) })
                 }
@@ -159,6 +179,40 @@ class NotificationsOffTest {
         compose.onNodeWithText(s(R.string.action_allow_notifications)).performClick()
         answer(granted = true)
         assertEquals(0, compose.onAllNodesWithText(s(R.string.flash_notifications_off)).fetchSemanticsNodes().size)
+    }
+
+    /** Starts a write and answers its first question with a refusal, on the keyboard. */
+    private fun refusedOnTheKeyboard() {
+        startAWrite()
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        answer(granted = false, androidAsksAgain = true)
+        compose.onNodeWithText(s(R.string.action_allow_notifications)).assertIsNotFocused().requestFocus()
+        compose.onNodeWithText(s(R.string.action_allow_notifications)).performKeyInput { pressKey(Key.Enter) }
+        compose.waitForIdle()
+    }
+
+    /** The note leaves with the answer, so the keyboard's place moves to the one button left; Stop asks before it stops. */
+    @Test
+    fun allowedFromTheNoteByKeyboardFocusLandsOnTheWritesButton() {
+        refusedOnTheKeyboard()
+        answer(granted = true)
+        compose.onNodeWithText(s(R.string.flash_cancel_and_reset)).assertIsFocused()
+    }
+
+    @Test
+    fun refusedForGoodFromTheNoteByKeyboardFocusStaysInTheNote() {
+        refusedOnTheKeyboard()
+        answer(granted = false, androidAsksAgain = false)
+        compose.onNodeWithText(s(R.string.action_open_settings)).assertIsFocused()
+    }
+
+    @Test
+    fun allowedFromTheNoteByATapNothingTakesFocus() {
+        startAWrite()
+        answer(granted = false, androidAsksAgain = true)
+        compose.onNodeWithText(s(R.string.action_allow_notifications)).performClick()
+        answer(granted = true)
+        compose.onNodeWithText(s(R.string.flash_cancel_and_reset)).assertIsNotFocused()
     }
 
     @Test

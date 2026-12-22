@@ -74,7 +74,7 @@ internal fun StatusLine(text: String, isFinished: Boolean, bottomGap: Dp = 32.dp
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-internal fun WriteProgress(uiState: FlashUiState, progress: () -> Float, backDuringCheck: Boolean, onSkipCheck: () -> Unit, onStop: () -> Unit, stopAnsweredByCheck: Boolean = false) {
+internal fun WriteProgress(uiState: FlashUiState, progress: () -> Float, backDuringCheck: Boolean, onSkipCheck: () -> Unit, onStop: () -> Unit, stopAnsweredByCheck: Boolean = false, actionModifier: Modifier = Modifier) {
     val percent = englishStringResource(R.string.flash_progress_percent, (uiState.progress * 100).toInt())
     val timeLeft = uiState.secondsLeft?.let { stringResource(R.string.flash_time_left, formatDuration(it)) }
         ?: stringResource(R.string.flash_time_estimating)
@@ -105,7 +105,7 @@ internal fun WriteProgress(uiState: FlashUiState, progress: () -> Float, backDur
     )
     Spacer(modifier = Modifier.height(24.dp))
     if (uiState.canStop) {
-        OutlinedButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onStop) {
+        OutlinedButton(modifier = actionModifier.minButtonHeight().focusRing(CircleShape), onClick = onStop) {
             Text(stringResource(R.string.flash_cancel_and_reset))
         }
     } else {
@@ -127,7 +127,7 @@ internal fun WriteProgress(uiState: FlashUiState, progress: () -> Float, backDur
                 modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
-        OutlinedButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onSkipCheck) {
+        OutlinedButton(modifier = actionModifier.minButtonHeight().focusRing(CircleShape), onClick = onSkipCheck) {
             Text(stringResource(R.string.flash_skip_verification))
         }
     }
