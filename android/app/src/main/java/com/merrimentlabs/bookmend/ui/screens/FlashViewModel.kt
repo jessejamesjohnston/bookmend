@@ -324,10 +324,9 @@ class FlashViewModel(
      * again meanwhile, that is what the person needs to hear about, and this says nothing.
      */
     private fun tellAfterLeaving(ending: WriteEnding) {
-        val speaks = notifications.speaksForDrive()
+        val shown = notifications.postCompletionUnlessSuperseded(string(ending.title), ending.text)
         notifications.stopKeepAlive()
-        if (!speaks) return
-        val shown = notifications.postCompletion(string(ending.title), ending.text)
+        if (shown == null) return
         if (ending.needsErase && !shown) record.leave(drive, ending.text) else forgetRecord()
     }
 
@@ -336,8 +335,13 @@ class FlashViewModel(
     /** What the drive would hold if the app ended now. On disk before this returns, off the main thread. */
     private fun noteOnDrive(words: String) = record.note(drive, words, onDiskFirst = Looper.myLooper() != Looper.getMainLooper())
 
-    /** The screen or a notification says how the write ended, so the next opening of the app needn't. */
-    private fun forgetRecord() = record.forget(setOf(drive))
+    /**
+     * The screen or a notification says how the write ended, so the next opening of the app needn't.
+     * A write that never reached the drive leaves alone what an earlier one left there.
+     */
+    private fun forgetRecord() {
+        if (notifications.hasChangedDrive) record.forget(setOf(drive))
+    }
 
     private fun FlashUiState.toPhase(): Phase = when {
         isStopping -> Phase.STOPPING
@@ -353,7 +357,9 @@ class FlashViewModel(
      */
     private fun eraseForReset(request: FlashRequest) {
         _uiState.update { it.copy(stepText = string(R.string.flash_step_erasing), progress = 0f, isStopping = false) }
-        if (!partlyWritten) noteOnDrive(joinSentences(string(R.string.stop_erase_partly_erased), string(R.string.stop_erase_again)))
+        // The erase's zeros are the first thing sent. An earlier write's words stay if they are still waiting.
+        val noted = !partlyWritten && drive !in record.untoldOrRunning()
+        if (noted) noteOnDrive(joinSentences(string(R.string.stop_erase_partly_erased), string(R.string.stop_erase_again)))
         untilItReturns {
             // Whatever goes wrong on the way, the screen ends on one of two things: erased, or the
             // drive may be partly written with the way to erase it. Never a silent end.
@@ -370,6 +376,7 @@ class FlashViewModel(
             if (result is UsbFlasher.EraseResult.Error) {
                 // The erase's own reason, what the drive may hold, and the erase only where it can help.
                 stopEraseFailure = result
+                if (result.wipeBegan) notifications.claimDrive() else if (noted) record.forget(setOf(drive))
                 val outcome = stopEraseOutcome(result.failure, partlyWritten, result.wipeBegan, request.grant.wasUnplugged(), ::string)
                 if (isLeft) {
                     tellAfterLeaving(WriteEnding(R.string.notif_error_title, outcome.words, needsErase = outcome.offersErase))

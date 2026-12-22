@@ -15,6 +15,7 @@ import com.merrimentlabs.bookmend.usb.Claim
 import com.merrimentlabs.bookmend.usb.ExpectedDigest
 import com.merrimentlabs.bookmend.usb.ImageSourceOpener
 import com.merrimentlabs.bookmend.usb.ImageToWrite
+import com.merrimentlabs.bookmend.usb.KeepAlive
 import com.merrimentlabs.bookmend.usb.KeepAliveService
 import com.merrimentlabs.bookmend.usb.OpenedSource
 import com.merrimentlabs.bookmend.usb.SourceResult
@@ -85,6 +86,8 @@ class LeftWriteTest {
         private val mayGoOn = CountDownLatch(1)
         private val stopAsked = CountDownLatch(1)
         @Volatile private var holdTheFirstRead = false
+        /** The held read ends in an error, as a file that can't be read does. */
+        @Volatile var failTheRead = false
         @Volatile var claimed = 0
         @Volatile var released = 0
         /** What was stored as each attempt sent its first byte. */
@@ -164,6 +167,7 @@ class LeftWriteTest {
                 override fun read(b: ByteArray, off: Int, len: Int): Int {
                     // A quarter in, some of the image is on the drive.
                     if ((spot == Spot.FIRST_READ && pos == 0) || (spot == Spot.MID_WRITE && pos >= bytes.size / 4)) hold()
+                    if (failTheRead) throw java.io.IOException("unreadable")
                     if (spot == Spot.ERASE && (holdTheFirstRead || pos >= bytes.size / 4)) stopAsked.await(20, TimeUnit.SECONDS)
                     if (pos >= bytes.size) return -1
                     val n = minOf(len, bytes.size - pos, 64 * 1024)
@@ -440,6 +444,51 @@ class LeftWriteTest {
             waitUntil("the second write to finish") { second.vm.uiState.value.isFinished }
             assertEquals("the drive is good now", emptyList<String>(), results().map { it.text() } + waitingForTheNextOpening())
         }
+    }
+
+    /** What the first write left stands until a later one has sent something, whatever becomes of that one. */
+    @Test
+    fun aSecondWriteThatNeverReachedTheDriveKeepsTheFirstOnesWarning() {
+        for (notificationsOn in listOf(true, false)) for (thenLeft in listOf(true, false)) {
+            val case = "notifications $notificationsOn, left $thenLeft"
+            if (notificationsOn) allowNotifications() else shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+            val first = Held(Spot.MID_WRITE).start()
+            screens.leave(first.vm)
+            first.letGo()
+            waitUntil("the first write to be told") { if (notificationsOn) results().size == 1 else waitingForTheNextOpening().size == 1 }
+
+            val second = Held(Spot.FIRST_READ)
+            // As the screen does when it appears.
+            second.vm.onBackgroundedChanged(false)
+            second.vm.start()
+            second.waitUntilHeld()
+            if (thenLeft) screens.leave(second.vm) else second.failTheRead = true
+            second.letGo()
+            waitUntil("the second write to end") { second.released == 1 && !KeepAlive.isHeld() }
+
+            val said = results().map { it.text() } + waitingForTheNextOpening()
+            assertTrue("$case: $said", partlyWritten in said)
+            assertEquals("$case: the second one's own words beside it", if (thenLeft && notificationsOn) 2 else 1, said.size)
+            manager.cancelAll()
+            app.getSharedPreferences("writes", Context.MODE_PRIVATE).edit().clear().commit()
+        }
+    }
+
+    @Test
+    fun aFirstWriteThatReturnsWhileASecondConnectsIsStillToldWhenTheSecondFails() {
+        shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
+        val first = Held(Spot.MID_WRITE).start()
+        screens.leave(first.vm)
+        val second = Held(Spot.FIRST_READ)
+        second.vm.start()
+        second.waitUntilHeld()
+        first.letGo()
+        waitUntil("the first write to return") { first.released == 1 }
+        shadowOf(Looper.getMainLooper()).idle()
+        second.failTheRead = true
+        second.letGo()
+        waitUntil("the second write to fail") { second.vm.uiState.value.hasError }
+        assertEquals(listOf(partlyWritten), waitingForTheNextOpening())
     }
 
     @Test

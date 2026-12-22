@@ -31,8 +31,10 @@ class WriteRecord(context: Context) {
     fun forget(drives: Set<String>) = prefs.edit { drives.forEach(::remove) }
 
     /** What each write that is over left behind untold, by drive. A write still running isn't over. */
-    fun untold(): Map<String, String> =
-        prefs.all.mapNotNull { (drive, words) -> (words as? String)?.let { drive to it } }.toMap().filterKeys { !KeepAlive.isWriting(it) }
+    fun untold(): Map<String, String> = untoldOrRunning().filterKeys { !KeepAlive.isWriting(it) }
+
+    /** [untold], and what each write still running would leave behind. */
+    fun untoldOrRunning(): Map<String, String> = prefs.all.mapNotNull { (drive, words) -> (words as? String)?.let { drive to it } }.toMap()
 
     /** Calls [listener] on the main thread at every change, until the returned function is called. */
     fun listen(listener: () -> Unit): () -> Unit {

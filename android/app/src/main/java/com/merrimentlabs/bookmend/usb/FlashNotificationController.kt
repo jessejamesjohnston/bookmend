@@ -36,13 +36,19 @@ import java.util.UUID
  * Keeping all of that here means [com.merrimentlabs.bookmend.ui.screens.FlashViewModel]
  * only decides *when* to notify, never *how*.
  *
- * @param drive The drive written ([DriveIdentity.code]). Its result is posted under it, so two
- *   drives' results stand side by side, and a drive written again has only its latest.
+ * @param drive The drive written ([DriveIdentity.code]). The result of a write that changed it is
+ *   posted under it, so two drives' results stand side by side, and a drive written again has only
+ *   its latest.
  */
 class FlashNotificationController(private val context: Context, private val drive: String) {
 
     /** Names this controller's write among those that hold the service. */
     private val token = UUID.randomUUID().toString()
+
+    /** This write, or its erase, has changed what the drive holds. Until then, what an earlier one said still stands. */
+    @Volatile
+    var hasChangedDrive = false
+        private set
 
     /**
      * Which phase the progress notification narrates. [STOPPING]: the write was told to stop and
@@ -57,7 +63,7 @@ class FlashNotificationController(private val context: Context, private val driv
         /** The one progress notification; [KeepAliveService] holds the foreground with it. */
         internal const val NOTIFICATION_ID = 1001
         /**
-         * A write's result, under its drive's code. Its own id, because Android takes the progress
+         * A write's result, under its drive's code, or its own token when it changed nothing. Its own id, because Android takes the progress
          * notification down on its own time after the service ends, and would take a result with it.
          */
         internal const val RESULT_ID = 1002
@@ -139,17 +145,24 @@ class FlashNotificationController(private val context: Context, private val driv
     /** Removes this write's notifications: the person is looking at its screen again. */
     fun dismiss() {
         KeepAlive.hide(context, token)
-        notificationManager.cancel(drive, RESULT_ID)
+        notificationManager.cancel(token, RESULT_ID)
+        if (hasChangedDrive) notificationManager.cancel(drive, RESULT_ID)
     }
 
     /**
      * This write (or an erase) has changed what the drive holds, so what an earlier write said about
-     * it is no longer true: its result goes away, and it says nothing more ([speaksForDrive]).
+     * it is no longer true: its result goes away, and if it is still returning, it will say nothing.
      */
-    fun claimDrive() {
+    fun claimDrive() = synchronized(KeepAlive) {
+        hasChangedDrive = true
         KeepAlive.claimDrive(token, drive)
         notificationManager.cancel(drive, RESULT_ID)
     }
+
+    /** [postCompletion], unless something newer has changed the drive: then nothing is posted, and it returns null. */
+    fun postCompletionUnlessSuperseded(title: String, text: String): Boolean? =
+        // One step with the claim that would supersede it, so a claim can't fall between the check and the post.
+        synchronized(KeepAlive) { if (speaksForDrive()) postCompletion(title, text) else null }
 
     /** True while this write is under way ([stopKeepAlive] ends it) and nothing newer has changed the drive. */
     fun speaksForDrive(): Boolean = KeepAlive.speaksForItsDrive(token)
@@ -168,7 +181,7 @@ class FlashNotificationController(private val context: Context, private val driv
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
-        notificationManager.notify(drive, RESULT_ID, builder.build())
+        notificationManager.notify(if (hasChangedDrive) drive else token, RESULT_ID, builder.build())
         return notificationManager.areNotificationsEnabled() &&
             notificationManager.getNotificationChannel(CHANNEL_ID)?.importance != NotificationManager.IMPORTANCE_NONE
     }

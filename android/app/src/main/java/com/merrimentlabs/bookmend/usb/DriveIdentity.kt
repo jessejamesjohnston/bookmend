@@ -17,7 +17,8 @@ data class DriveIdentity(
     /**
      * Tells this drive's results from another's, without naming it anywhere it is stored or posted.
      * The same for the same drive plugged in again, if it has a serial number; without one the path
-     * counts instead, since two drives of one model would look alike.
+     * counts instead, since two drives of one model would look alike. (Two that report the same
+     * serial still do.)
      */
     val code: String get() = Integer.toHexString(listOf(vendorId, productId, serial ?: path).hashCode())
 }
