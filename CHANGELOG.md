@@ -8,9 +8,9 @@ All notable changes to Bookmend are recorded here. The format follows
 
 ### Added
 
-- When a write ends with nobody told, because notifications are off or Android closed Bookmend during
-  it, the next time you open Bookmend it says that the drive may be partly written, once, and offers
-  Erase a USB drive.
+- When a write leaves a drive that needs erasing and nothing could tell you, because notifications are
+  off or Android closed Bookmend during it, Bookmend says so the next time you open it, once, and
+  offers Erase a USB drive.
 
 ### Changed
 
@@ -18,6 +18,8 @@ All notable changes to Bookmend are recorded here. The format follows
   the time left under the bar. In a wide window it is larger still, so a write that takes minutes can
   be followed from across the room. A phone on its side keeps both on one line, above the button that
   stops the write.
+- The write screen says "You can use other apps, and it keeps going". It said you can leave Bookmend,
+  but swiping Bookmend out of Recents stops the write.
 
 ### Fixed
 
