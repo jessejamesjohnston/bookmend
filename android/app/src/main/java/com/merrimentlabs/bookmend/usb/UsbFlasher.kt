@@ -6,6 +6,7 @@ import android.util.Log
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.usb.bot.BotDevice
 import com.merrimentlabs.bookmend.data.OffHostRedirectException
+import com.merrimentlabs.bookmend.util.joinSentences
 import java.io.InputStream
 import kotlin.concurrent.thread
 import kotlinx.coroutines.Dispatchers
@@ -220,7 +221,7 @@ class UsbFlasher(
         try {
             val claim = openConfirmed(grant)
             if (claim is Claim.Refused) return@withContext Result.DriveNotConfirmed(claim.message)
-            if (claim is Claim.Failed) return@withContext Result.WriteError(claim.message)
+            if (claim is Claim.Failed) return@withContext writeError(claim.message)
             val drive = claim as Claim.Ok
             releaseDrive = drive.release
 
@@ -229,7 +230,7 @@ class UsbFlasher(
                 is ImageToWrite.LocalFile -> image.uri
             }
             val opened = when (val source = sources.open(url, onStep)) {
-                is SourceResult.Failed -> return@withContext Result.WriteError(source.message)
+                is SourceResult.Failed -> return@withContext writeError(source.message)
                 is SourceResult.Ok -> source.source
             }
             stream = opened.stream
@@ -257,11 +258,16 @@ class UsbFlasher(
             }
             if (e is OffHostRedirectException) {
                 Log.e(TAG, "Refused a redirect away from the download host")
-                return@withContext Result.WriteError(context.getString(R.string.error_off_host))
+                return@withContext downloadError(R.string.error_off_host)
             }
             if (e is DownloadLostException) {
                 Log.e(TAG, "Download lost", e)
-                return@withContext Result.WriteError(context.getString(R.string.error_download_lost))
+                return@withContext downloadError(R.string.error_download_lost)
+            }
+            // The download failed, not the drive: its zip is damaged, or ends early.
+            if (image is ImageToWrite.Download && (e is java.util.zip.ZipException || e is java.io.EOFException)) {
+                Log.e(TAG, "The download couldn't be unpacked", e)
+                return@withContext downloadError(R.string.error_download_damaged)
             }
             // The picked file failed, not the drive: its provider's read, or a zip that ends early.
             if (image is ImageToWrite.LocalFile && (e is PickedFileReadException || e is java.util.zip.ZipException || e is java.io.EOFException)) {
@@ -304,14 +310,29 @@ class UsbFlasher(
         FlashEngine.Failure.VERIFICATION -> Result.VerificationError(context.getString(R.string.error_verification_failed), fromTransfers = true)
         // A download is resumed to its full length, and checked against Google's checksum besides.
         FlashEngine.Failure.SOURCE_SHORT ->
-            if (local) fileError(R.string.error_file_short, R.string.error_file_short_unplugged) else Result.WriteError(context.getString(R.string.error_download_lost))
+            if (local) fileError(R.string.error_file_short, R.string.error_file_short_unplugged) else downloadError(R.string.error_download_lost)
         FlashEngine.Failure.SOURCE_LONG ->
-            if (local) fileError(R.string.error_file_long, R.string.error_file_long_unplugged) else Result.WriteError(context.getString(R.string.error_download_lost))
+            if (local) fileError(R.string.error_file_long, R.string.error_file_long_unplugged) else downloadError(R.string.error_download_lost)
     }
 
     /** The picked file failed after the write began: the drive may be partly written, so the erase is offered. */
     private fun fileError(words: Int, unplugged: Int): Result =
         Result.WriteError(context.getString(words), offersErase = true, wordsIfUnplugged = context.getString(unplugged))
+
+    private fun downloadError(words: Int): Result = writeError(context.getString(words))
+
+    /**
+     * The write can't go on, and not because of the drive: [why]. Once some of the image is on the
+     * drive, from this attempt or one before it, the words say so and the erase is offered.
+     */
+    private fun writeError(why: String): Result {
+        if (engine.imageOnDrive == ImageOnDrive.NONE) return Result.WriteError(why)
+        return Result.WriteError(
+            joinSentences(why, context.getString(R.string.error_part_written)),
+            offersErase = true,
+            wordsIfUnplugged = joinSentences(why, context.getString(R.string.error_part_written_unplugged))
+        )
+    }
 
     /** Terminal outcome of an erase. */
     sealed interface EraseResult {

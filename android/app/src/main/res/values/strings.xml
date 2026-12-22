@@ -165,6 +165,7 @@
     <string name="error_drive_changed">Couldn\'t use the drive at that port: it isn\'t the one you chose. Choose the drive again.</string>
     <string name="error_off_host">Couldn\'t download the recovery image. Google\'s server sent it somewhere other than dl.google.com, so Bookmend stopped. Try again later.</string>
     <string name="error_no_connection">Couldn\'t reach Google\'s download server. Check your connection and try again.</string>
+    <string name="error_download_damaged">Couldn\'t use the download. It arrived incomplete or damaged. Try again.</string>
     <!-- After a broken download, once some of the image is on the drive. -->
     <string name="error_part_written">The drive may be partly written. Erase it before using it.</string>
     <string name="error_part_written_unplugged">The drive was unplugged, so it may be partly written. Plug it in and erase it before using it.</string>

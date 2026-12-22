@@ -213,33 +213,79 @@ class UsbFlasherTest {
         java.util.zip.ZipInputStream(zip.inputStream()).use { it.nextEntry; it.readBytes() }
     }.exceptionOrNull()
 
-    /**
-     * A catalog download (not a picked file) that breaks mid-write keeps the drive-failure words,
-     * marked as a transfer failure: that mark is what makes an unplug afterwards say the drive may
-     * be partly written (FlashViewModelTest.unpluggingAfterAFailedCheckWithdrawsTryAgain). The
-     * lost-download sentence would drop that warning, though the drive already holds part of an image.
-     */
-    private suspend fun aBrokenDownloadKeepsTheDriveFailureWords(served: ByteArray) {
-        val zip = zipOf("image.bin" to image)
+    private val partWritten = "The drive may be partly written. Erase it before using it."
+    private val partWrittenUnplugged = "The drive was unplugged, so it may be partly written. Plug it in and erase it before using it."
+    private val damaged = "Couldn't use the download. It arrived incomplete or damaged. Try again."
+
+    /** A download that breaks once some of the image is on the drive: [why], what the drive may hold, and the erase. */
+    private fun brokenAfterBytes(why: String) =
+        UsbFlasher.Result.WriteError("$why $partWritten", offersErase = true, wordsIfUnplugged = "$why $partWrittenUnplugged")
+
+    private suspend fun download(served: ByteArray, zip: ByteArray): UsbFlasher.Result {
         val (result, connector) = flash(drive(), BytesSource(served, isZip = true), expectedSha1 = sha1Hex(zip))
-        assertEquals(UsbFlasher.Result.WriteError(context.getString(R.string.error_write_failed), fromTransfers = true), result)
         assertEquals(1, connector.releases)
+        return result
     }
 
     @Test
-    fun aDownloadWhoseZipEndsEarlyKeepsTheDriveFailureWords() = runTest {
+    fun aDownloadWhoseZipEndsEarlyBlamesTheDownloadAndSaysWhatTheDriveMayHold() = runTest {
         val zip = zipOf("image.bin" to image)
         val cut = zip.copyOf(zip.size / 2)
         assertTrue("the zip ends early", unzipFailure(cut) is java.io.EOFException)
-        aBrokenDownloadKeepsTheDriveFailureWords(cut)
+        assertEquals(brokenAfterBytes(damaged), download(cut, zip))
     }
 
     @Test
-    fun aDownloadWhoseZipIsDamagedKeepsTheDriveFailureWords() = runTest {
+    fun aDownloadWhoseZipIsDamagedBlamesTheDownloadAndSaysWhatTheDriveMayHold() = runTest {
         val zip = zipOf("image.bin" to image)
-        val damaged = zip.copyOf().also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() }
-        assertTrue("the zip is damaged", unzipFailure(damaged) is java.util.zip.ZipException)
-        aBrokenDownloadKeepsTheDriveFailureWords(damaged)
+        val broken = zip.copyOf().also { it[it.size / 2] = (it[it.size / 2] + 1).toByte() }
+        assertTrue("the zip is damaged", unzipFailure(broken) is java.util.zip.ZipException)
+        assertEquals(brokenAfterBytes(damaged), download(broken, zip))
+    }
+
+    @Test
+    fun aDownloadDamagedBeforeAnyOfTheImageReachedTheDriveSaysNothingAboutTheDrive() = runTest {
+        val zip = zipOf("image.bin" to image)
+        val drive = drive()
+        // Cut inside the first 64 KB, which are sent to the drive only once they are all there.
+        val (result, _) = flash(drive, BytesSource(zip.copyOf(1_000), isZip = true), expectedSha1 = sha1Hex(zip))
+        assertEquals(UsbFlasher.Result.WriteError(damaged), result)
+        assertFalse("nothing was sent", drive.isWritten(0))
+    }
+
+    @Test
+    fun aRetryThatCantReachTheServerStillSaysWhatTheFirstTryLeftOnTheDrive() = runTest {
+        val zip = zipOf("image.bin" to image)
+        var tries = 0
+        val source = ImageSourceOpener { url, onStep -> if (tries++ == 0) BytesSource(zip, isZip = true).open(url, onStep) else SourceResult.Failed("Couldn't connect.") }
+        val flasher = UsbFlasher(context, FakeDriveConnector(drive().apply { corruptReadAtLba = 5 }), source)
+        val download = ImageToWrite.Download("https://example.test/r.zip", ExpectedDigest.sha1(sha1Hex(zip)), image.size.toLong())
+        assertTrue(flasher.flashImageToUsb(WriteGrant(device), download, {}, {}) is UsbFlasher.Result.VerificationError)
+        flasher.reset()
+        assertEquals(brokenAfterBytes("Couldn't connect."), flasher.flashImageToUsb(WriteGrant(device), download, {}, {}))
+    }
+
+    @Test
+    fun aDownloadThatIsLostMidWriteSaysWhatTheDriveMayHold() = runTest {
+        // The connection drops for good after the first sectors: the same drive, whatever broke the download.
+        val lost = { serveFirst: Int ->
+            ImageSourceOpener { _, _ ->
+                SourceResult.Ok(OpenedSource(object : java.io.InputStream() {
+                    private var pos = 0
+                    override fun read(): Int = throw UnsupportedOperationException()
+                    override fun read(b: ByteArray, off: Int, len: Int): Int {
+                        if (pos >= serveFirst) throw DownloadLostException("offline")
+                        val n = minOf(len, serveFirst - pos)
+                        System.arraycopy(image, pos, b, off, n)
+                        pos += n
+                        return n
+                    }
+                }, image.size.toLong(), isZip = false))
+            }
+        }
+        val why = context.getString(R.string.error_download_lost)
+        assertEquals(brokenAfterBytes(why), flash(drive(), lost(100_000), expectedSha1 = sha1Hex(image)).first)
+        assertEquals("nothing had been sent", UsbFlasher.Result.WriteError(why), flash(drive(), lost(1_000), expectedSha1 = sha1Hex(image)).first)
     }
 
     @Test
