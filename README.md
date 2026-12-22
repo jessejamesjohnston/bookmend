@@ -54,7 +54,7 @@ Bookmend can only make drives for models in Google's public recovery catalogs. A
 <table>
   <tr>
     <td width="33%"><img src="docs/images/drives.png" alt="The drive step showing six drives: one waiting to be checked, one being checked, a 64 GB drive, a 4 GB drive flagged as too small, a card reader whose size couldn't be read, and a busy drive with its reason"></td>
-    <td width="33%"><img src="docs/images/flashing.png" alt="A write in progress: Writing to the drive, a wavy progress bar, the percentage, Estimating time left, the reminder to keep the drive plugged in, and Stop and erase"></td>
+    <td width="33%"><img src="docs/images/flashing.png" alt="A write in progress: Writing to the drive, the percentage in large digits over a wavy progress bar, Estimating time left, the reminder to keep the drive plugged in, and Stop and erase"></td>
     <td width="33%"><img src="docs/images/about.png" alt="Settings: the About block with Bookmend 0.1.1, Merriment Labs, Source code, Privacy, Open-source notices, License, Check for updates with its weekly switch, Help and Contact"></td>
   </tr>
   <tr>

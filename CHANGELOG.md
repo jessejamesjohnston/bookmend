@@ -4,6 +4,14 @@ All notable changes to Bookmend are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
 `versionName`. Builds made before 0.1.0 were private tests and were not published.
 
+## [Unreleased]
+
+### Changed
+
+- While a drive is being written or checked, the percentage is the largest thing on the screen, with
+  the time left under the bar. On a tablet or a laptop it is larger still, so a write that takes
+  minutes can be followed from across the room.
+
 ## [0.1.2] - 2026-12-14
 
 ### Changed

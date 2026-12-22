@@ -133,6 +133,33 @@ fun FlashScreen(
         FinishedLayout(uiState, family, onRetry = viewModel::retryFlash, onFinish = onFinish, onChooseDrive = onChooseDriveAgain, onEraseDrive = onEraseDrive)
         return
     }
+    WorkingLayout(
+        uiState,
+        progress = { animatedProgress },
+        backDuringCheck = backDuringCheck,
+        backDuringErase = backDuringErase,
+        stopAnsweredByCheck = stopAnsweredByCheck,
+        onSkipCheck = viewModel::skipVerification,
+        onStop = { confirmingStop = true },
+        note = { if (notifications.off) WriteNotificationsOffNote(notifications) },
+    )
+}
+
+/**
+ * The write, the check or the reset under way. [progress] is the bar's own, animated between
+ * [uiState]'s steps; [note] sits under a write's or a check's action.
+ */
+@Composable
+internal fun WorkingLayout(
+    uiState: FlashUiState,
+    progress: () -> Float,
+    backDuringCheck: Boolean = false,
+    backDuringErase: Boolean = false,
+    stopAnsweredByCheck: Boolean = false,
+    onSkipCheck: () -> Unit,
+    onStop: () -> Unit,
+    note: @Composable () -> Unit = {},
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -152,17 +179,17 @@ fun FlashScreen(
         ) {
             StatusLine(uiState.stepText, isFinished = false)
             when {
-                uiState.isErasing -> EraseProgress(uiState.progress, { animatedProgress }, backDuringErase, uiState.isStopping)
+                uiState.isErasing -> EraseProgress(uiState.progress, progress, backDuringErase, uiState.isStopping)
                 else -> {
                     WriteProgress(
                         uiState = uiState,
-                        progress = { animatedProgress },
+                        progress = progress,
                         backDuringCheck = backDuringCheck,
                         stopAnsweredByCheck = stopAnsweredByCheck,
-                        onSkipCheck = viewModel::skipVerification,
-                        onStop = { confirmingStop = true }
+                        onSkipCheck = onSkipCheck,
+                        onStop = onStop
                     )
-                    if (notifications.off) WriteNotificationsOffNote(notifications)
+                    note()
                 }
             }
         }

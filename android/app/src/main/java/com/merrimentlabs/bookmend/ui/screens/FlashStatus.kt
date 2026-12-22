@@ -1,12 +1,12 @@
 package com.merrimentlabs.bookmend.ui.screens
 
 import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.bookmend.ui.isShortWindow
+import com.merrimentlabs.bookmend.ui.isWideWindow
 import com.merrimentlabs.bookmend.ui.minButtonHeight
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import com.merrimentlabs.bookmend.util.englishStringResource
 import com.merrimentlabs.bookmend.ui.closeOnEscape
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -65,35 +66,37 @@ internal fun StatusLine(text: String, isFinished: Boolean, bottomGap: Dp = 32.dp
 /**
  * A write or check in progress: how far, the time left once it can be
  * estimated, the reminder to keep the drive in, and the one action that
- * fits the phase.
+ * fits the phase. A write runs for minutes while the person does something
+ * else, so the percentage is the largest thing on the screen and grows with
+ * the window: it is read from across the room.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun WriteProgress(uiState: FlashUiState, progress: () -> Float, backDuringCheck: Boolean, onSkipCheck: () -> Unit, onStop: () -> Unit, stopAnsweredByCheck: Boolean = false) {
+    Text(
+        text = englishStringResource(R.string.flash_progress_percent, (uiState.progress * 100).toInt()),
+        style = percentStyle(),
+        maxLines = 1,
+        modifier = Modifier.padding(bottom = 12.dp)
+    )
     LinearWavyProgressIndicator(
         progress = progress,
         // The wave settles flat as the write completes, per the Expressive spec.
         amplitude = { p -> if (p >= 1f) 0f else 1f },
         modifier = Modifier.fillMaxWidth()
     )
-    Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(
-            text = englishStringResource(R.string.flash_progress_percent, (uiState.progress * 100).toInt()),
-            style = MaterialTheme.typography.bodyMedium
-        )
-        Text(
-            text = uiState.secondsLeft?.let { stringResource(R.string.flash_time_left, formatDuration(it)) }
-                ?: stringResource(R.string.flash_time_estimating),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
+    Text(
+        text = uiState.secondsLeft?.let { stringResource(R.string.flash_time_left, formatDuration(it)) }
+            ?: stringResource(R.string.flash_time_estimating),
+        style = MaterialTheme.typography.titleMedium,
+        modifier = Modifier.padding(top = 12.dp)
+    )
     Text(
         stringResource(R.string.flash_keep_plugged),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
-        modifier = Modifier.padding(top = 12.dp)
+        modifier = Modifier.padding(top = 4.dp)
     )
     Spacer(modifier = Modifier.height(24.dp))
     if (uiState.canStop) {
@@ -124,6 +127,17 @@ internal fun WriteProgress(uiState: FlashUiState, progress: () -> Float, backDur
         }
     }
 }
+
+/** The percentage's size: larger in a window with the room, smaller in a phone on its side. */
+@Composable
+private fun percentStyle(): TextStyle {
+    val type = MaterialTheme.typography
+    val base = if (isShortWindow()) type.displayMedium else type.displayLarge
+    if (isShortWindow() || !isWideWindow()) return base
+    return base.copy(fontSize = base.fontSize * WIDE_PERCENT, lineHeight = base.lineHeight * WIDE_PERCENT)
+}
+
+private const val WIDE_PERCENT = 2f
 
 /**
  * The reset after a stopped write: how far the erase has got.

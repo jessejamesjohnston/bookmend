@@ -28,6 +28,10 @@ cd android
 ./gradlew assembleDebug testDebugUnitTest koverVerifyDebug lint
 ```
 
+The tests also compare the main screens with reference pictures in `android/app/src/test/pictures`.
+If you changed a screen on purpose, run `./gradlew :app:recordPictures` on Linux, look at each
+changed picture, and commit them with the change.
+
 CI runs the same commands on every pull request, and compiles the on-device tests. Line
 coverage below 95% fails the build, and so does any Kotlin compiler warning, in app or test
 code, or any lint warning (`android/app/lint.xml` lists the few checks that are off, and why).
