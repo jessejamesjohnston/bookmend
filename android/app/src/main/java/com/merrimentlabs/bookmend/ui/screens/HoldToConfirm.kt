@@ -133,7 +133,7 @@ fun HoldToConfirmButton(
         Box(Modifier.fillMaxHeight().fillMaxWidth(progress.value).background(fill))
         Text(
             if (progress.value > 0f) holdingLabel else label,
-            // The button style, as Cancel below it has (house rule 26).
+            // The button style, as Cancel below it has.
             style = MaterialTheme.typography.labelLarge,
             color = if (progress.value > 0.5f) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onErrorContainer,
             modifier = Modifier.align(Alignment.Center)

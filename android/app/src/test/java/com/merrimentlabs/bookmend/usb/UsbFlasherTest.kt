@@ -272,7 +272,7 @@ class UsbFlasherTest {
     }
 
     @Test
-    fun cancellingBeforeTheWriteLeavesTheDriveUntouched() = runTest {
+    fun cancelingBeforeTheWriteLeavesTheDriveUntouched() = runTest {
         val drive = drive()
         val writing = context.getString(R.string.step_writing_usb)
         val source = BytesSource(image, isZip = false)

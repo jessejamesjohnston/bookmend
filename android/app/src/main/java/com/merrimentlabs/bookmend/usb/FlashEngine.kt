@@ -31,8 +31,7 @@ data class ExpectedDigest(val algorithm: String, val hex: String) {
  * size, a raw file's length, a zip entry header), a drive that is too small
  * fails before any download is read. When it isn't known, a write past the
  * end of the drive is still reported as "too small", not as a hardware fault.
- */
-/**
+ *
  * @param finishingNoteAfterMs How long the cache flush may take before the screen says the write
  *   is finishing, so a slow flush never looks like a hang.
  */

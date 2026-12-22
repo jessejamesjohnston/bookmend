@@ -66,6 +66,10 @@ class RecoveryRepository(
     private val mutex = Mutex()
     private val cache = mutableMapOf<DeviceFamily, List<CatalogImage>>()
 
+    /**
+     * Every image Google publishes for [family], from the cache once all of its catalogs have answered.
+     * With one catalog missing, the others' images; [CatalogResult.Unavailable] when there are none.
+     */
     suspend fun load(family: DeviceFamily): CatalogResult = mutex.withLock {
         cache[family]?.let { return@withLock CatalogResult.Loaded(it) }
         val parts = withContext(io) {
