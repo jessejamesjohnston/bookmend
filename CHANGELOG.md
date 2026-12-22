@@ -4,7 +4,13 @@ All notable changes to Bookmend are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
 `versionName`. Builds made before 0.1.0 were private tests and were not published.
 
-## [Unreleased]
+## [0.1.3] - Unreleased
+
+### Added
+
+- When a write ends with nobody told, because notifications are off or Android closed Bookmend during
+  it, the next time you open Bookmend it says that the drive may be partly written, once, and offers
+  Erase a USB drive.
 
 ### Changed
 
@@ -12,6 +18,23 @@ All notable changes to Bookmend are recorded here. The format follows
   the time left under the bar. In a wide window it is larger still, so a write that takes minutes can
   be followed from across the room. A phone on its side keeps both on one line, above the button that
   stops the write.
+
+### Fixed
+
+- Swiping Bookmend out of Recents during a write stopped the write, but its notification stayed and
+  went on saying the drive was being written. Now it says the write is stopping, goes away once the
+  write has stopped, and one notification says what the drive holds: nothing, a part of the image to
+  erase before you use the drive, or the finished image with its check skipped. The same goes when
+  Android closes the screen to free memory.
+- If you start a second drive while the first write is still stopping, each keeps its own
+  notification, and neither ends the other's.
+- A download that arrives damaged says so, instead of blaming the drive.
+- A download that fails part way through a write, damaged or lost, says that the drive may be partly
+  written and offers Erase a USB drive.
+- After a stop or an unplug, "may be partly written" appears only once some of the image was sent to
+  the drive. Before, it also appeared while the write was still waiting for its first bytes.
+- After notifications are allowed from the keyboard, focus lands on the Check weekly switch in
+  Settings, or on the write's own button on the write screen, instead of on nothing.
 
 ## [0.1.2] - 2026-12-14
 
@@ -137,6 +160,7 @@ The first public release.
 - A drive's size that couldn't be read says so, and selecting it reads again. The erase sheet
   opens only for a drive whose size was read.
 
+[0.1.3]: https://github.com/jessejamesjohnston/bookmend/releases/tag/v0.1.3
 [0.1.2]: https://github.com/jessejamesjohnston/bookmend/releases/tag/v0.1.2
 [0.1.1]: https://github.com/jessejamesjohnston/bookmend/releases/tag/v0.1.1
 [0.1.0]: https://github.com/jessejamesjohnston/bookmend/releases/tag/v0.1.0

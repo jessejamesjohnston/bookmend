@@ -43,7 +43,7 @@ When a Chromebook or Googlebook can't start, Google's fix is to make a recovery 
 - **Proves the result.** The download is checked against the checksum Google publishes (a version published without one can't be chosen), and every byte written is read back from the drive and compared.
 - **Writes your own image file too.** "Use an image file" takes a recovery image you already have, raw or zipped. Before the drive step it checks that the file is shaped like one (a GPT disk image, or a zip whose first `.bin` is one, of at least 1 GB) and refuses anything else, and the write checks the first sector again. A raw image must give exactly the bytes its file reports, so a file a cloud provider cuts short stops the write instead of passing the check. It can't tell a genuine image from a lookalike, so the finished screen says only that the file is on the drive and matches it (or, for a file that reports no size, that every byte read matches).
 - **Survives a shaky connection.** If the connection drops partway through a 7.7 GB Googlebook image, Bookmend picks up from the byte where it stopped.
-- **Keeps you posted.** The write screen shows what is happening, how far it has got and the time left. You can leave the app: progress continues in a notification. Stopping a write asks first, because it erases the drive.
+- **Keeps you posted.** The write screen shows what is happening, how far it has got and the time left. You can switch to another app: progress continues in a notification. Swiping Bookmend out of Recents stops the write, and a notification says what the drive holds. Stopping a write from its screen asks first, because it erases the drive.
 - **Tells you what's next.** The finished screen shows the recovery steps for your device, with the right keys for a Chromebook or a Googlebook.
 - **Carries your choice across devices.** On Android 17, Continue On hands your model choice to another device of yours, such as the Googlebook with the drive plugged in. It is switched off while a drive is being written. Not yet tried between real devices.
 
@@ -55,7 +55,7 @@ Bookmend can only make drives for models in Google's public recovery catalogs. A
   <tr>
     <td width="33%"><img src="docs/images/drives.png" alt="The drive step showing six drives: one waiting to be checked, one being checked, a 64 GB drive, a 4 GB drive flagged as too small, a card reader whose size couldn't be read, and a busy drive with its reason"></td>
     <td width="33%"><img src="docs/images/flashing.png" alt="A write in progress: Writing to the drive, the percentage in large digits over a wavy progress bar, Estimating time left, the reminder to keep the drive plugged in, and Stop and erase"></td>
-    <td width="33%"><img src="docs/images/about.png" alt="Settings: the About block with Bookmend 0.1.2, Merriment Labs, Source code, Privacy, Open-source notices, License, Check for updates with its weekly switch, Help and Contact"></td>
+    <td width="33%"><img src="docs/images/about.png" alt="Settings: the About block with Bookmend 0.1.3, Merriment Labs, Source code, Privacy, Open-source notices, License, Check for updates with its weekly switch, Help and Contact"></td>
   </tr>
   <tr>
     <td>Every drive says what it is. Too small or busy shows in red, with the reason.</td>
@@ -76,7 +76,7 @@ The screenshots are rendered by the app's own tests with invented data; `scripts
 
 ## Privacy
 
-Bookmend downloads from one server: `dl.google.com`, for Google's three public recovery catalogs and the image you choose. A catalog entry that points anywhere else is refused, and so is a redirect to any other host: the app stops with a message instead of following it. The only other address it contacts is GitHub's releases API (`api.github.com`), to see whether a newer version is out: when you select Check for updates in Settings, About, and once a week if you turn on that row's switch (off until you do) and Bookmend's notifications can show. That request carries no account and nothing about your device beyond what any web request carries, such as your IP address; with the switch off and the row not selected, Bookmend never contacts GitHub. Bookmend has no accounts, analytics, ads or crash reporting, and it sends nothing about you or your devices anywhere. Images stream from the server to the drive; nothing is kept on your device, and backup is off. A local image file you pick stays where it is. Continue On hands your model choice to your own device through Android, not through any server of ours. The links in Settings, About open in your browser.
+Bookmend downloads from one server: `dl.google.com`, for Google's three public recovery catalogs and the image you choose. A catalog entry that points anywhere else is refused, and so is a redirect to any other host: the app stops with a message instead of following it. The only other address it contacts is GitHub's releases API (`api.github.com`), to see whether a newer version is out: when you select Check for updates in Settings, About, and once a week if you turn on that row's switch (off until you do) and Bookmend's notifications can show. That request carries no account and nothing about your device beyond what any web request carries, such as your IP address; with the switch off and the row not selected, Bookmend never contacts GitHub. Bookmend has no accounts, analytics, ads or crash reporting, and it sends nothing about you or your devices anywhere. Images stream from the server to the drive; no image is kept on your device, and backup is off. If a write ends before Bookmend can tell you, it keeps one sentence about it, with a code that tells that drive from others, and deletes both once you have seen it the next time you open the app. A local image file you pick stays where it is. Continue On hands your model choice to your own device through Android, not through any server of ours. The links in Settings, About open in your browser.
 
 Bookmend asks for these permissions: internet (to download); network state, used only so the weekly update check waits for a connection; notifications and, on Android 16 and newer, promoted notifications (to show progress and the result while you are in another app); a foreground service for a connected device (so Android doesn't stop a long write); and running at startup, used only by the weekly update check so its schedule survives a restart. The APK also lists `com.merrimentlabs.bookmend.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`, which AndroidX adds so that, on Android 12 and older, other apps can't send to the receiver the drive step registers for USB events; it asks you for nothing. It needs a device that can host USB drives, and Android asks you before Bookmend can use each drive.
 
@@ -143,9 +143,7 @@ Release builds are shrunk with R8. `scripts/release.sh <tag>` builds a signed re
 
 ## Roadmap
 
-Next:
-
-- Library and toolchain upgrades, each as its own tested change.
+Next, if it earns its place: keeping a checked download on the device, so a second drive doesn't need a second one.
 
 Not planned:
 
