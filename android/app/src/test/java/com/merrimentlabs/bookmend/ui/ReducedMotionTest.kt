@@ -1,5 +1,6 @@
 package com.merrimentlabs.bookmend.ui
 
+import com.merrimentlabs.bookmend.ui.screens.EveryWriteReturns
 import com.merrimentlabs.bookmend.usb.fake.diskImage
 import com.merrimentlabs.bookmend.usb.ImageToWrite
 import com.merrimentlabs.bookmend.usb.WriteGrant
@@ -64,7 +65,8 @@ class ReducedMotionTest {
 
     private val scale = Scale(1f)
 
-    @get:Rule val compose = createComposeRule(effectContext = scale)
+    @get:Rule(order = 0) val writes = EveryWriteReturns()
+    @get:Rule(order = 1) val compose = createComposeRule(effectContext = scale)
     @get:Rule val test = TestName()
 
     private val context: Context = ApplicationProvider.getApplicationContext()

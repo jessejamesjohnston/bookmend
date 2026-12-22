@@ -6,7 +6,9 @@ import android.hardware.usb.UsbManager
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.bookmend.usb.FlashNotificationController
 import com.merrimentlabs.bookmend.usb.UsbFlasher
+import com.merrimentlabs.bookmend.usb.WriteRecord
 import com.merrimentlabs.bookmend.usb.WriteGrant
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,6 +63,12 @@ class EraseViewModel(
         viewModelScope.launch {
             val result = flasher.eraseDevice(grant) { p ->
                 _uiState.update { it.copy(progress = p) }
+            }
+            if (result !is UsbFlasher.EraseResult.Error) {
+                // Whatever an earlier write said about this drive, it is blank now.
+                val drive = grant.identity.code
+                FlashNotificationController(getApplication(), drive).claimDrive()
+                WriteRecord(getApplication()).forget(setOf(drive))
             }
             when (result) {
                 is UsbFlasher.EraseResult.Done, is UsbFlasher.EraseResult.DoneUnconfirmed -> _uiState.update {

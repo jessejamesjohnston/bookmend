@@ -93,6 +93,9 @@ fun RecoveryApp(
         if (settingsRequests > 0 && !Route.isBusy(route) && route != Route.Settings) navController.navigate(Route.Settings.pattern)
     }
 
+    // Not over a write or an erase, whose screen is about its own drive, nor before it is known where the app opens.
+    if (graphReady && !Route.isBusy(route)) LeftWriteNotice(onErase = { navController.navigate(Route.EraseDrive.pattern) { popUpTo(Route.Welcome.pattern) } })
+
     Scaffold(
         topBar = {
             // Settings and its notices page carry their bar inside their own centered column.

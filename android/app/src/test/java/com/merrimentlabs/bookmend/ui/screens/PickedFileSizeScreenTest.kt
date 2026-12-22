@@ -41,14 +41,18 @@ import org.robolectric.shadow.api.Shadow
 class PickedFileSizeScreenTest {
 
     private val app: Application = ApplicationProvider.getApplicationContext()
+    private val screens = FlashViewModels(app)
     private val device: UsbDevice = Shadow.newInstanceOf(UsbDevice::class.java)
     private val image = diskImage(1_000_000)
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
-    @After fun reset() = Dispatchers.resetMain()
+    @After fun reset() {
+        screens.leaveAll()
+        Dispatchers.resetMain()
+    }
 
     private fun finish(uri: String): FlashUiState {
-        val vm = FlashViewModel(app, FlashRequest(WriteGrant(device), ImageToWrite.LocalFile(uri), DeviceFamily.CHROMEBOOK, null), UsbFlasher(app, FakeDriveConnector(FakeMassStorage(65_536)))).apply { start() }
+        val vm = screens.make(FlashRequest(WriteGrant(device), ImageToWrite.LocalFile(uri), DeviceFamily.CHROMEBOOK, null), UsbFlasher(app, FakeDriveConnector(FakeMassStorage(65_536)))).apply { start() }
         return runBlocking { withTimeout(10_000) { vm.uiState.first { it.isFinished } } }
     }
 
@@ -88,7 +92,7 @@ class PickedFileSizeScreenTest {
                 return com.merrimentlabs.bookmend.usb.Claim.Ok(com.merrimentlabs.bookmend.usb.bot.BotDevice(pulling)) {}
             }
         }
-        val vm = FlashViewModel(app, FlashRequest(WriteGrant(device), ImageToWrite.LocalFile("content://$name/document/1"), DeviceFamily.CHROMEBOOK, null), UsbFlasher(app, connector)).apply { start() }
+        val vm = screens.make(FlashRequest(WriteGrant(device), ImageToWrite.LocalFile("content://$name/document/1"), DeviceFamily.CHROMEBOOK, null), UsbFlasher(app, connector)).apply { start() }
         return runBlocking { withTimeout(10_000) { vm.uiState.first { it.isFinished } } } to vm
     }
 

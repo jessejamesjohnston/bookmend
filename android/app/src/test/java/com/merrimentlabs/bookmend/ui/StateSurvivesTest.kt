@@ -1,5 +1,6 @@
 package com.merrimentlabs.bookmend.ui
 
+import com.merrimentlabs.bookmend.ui.screens.EveryWriteReturns
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.data.CatalogParser
 import com.merrimentlabs.bookmend.data.CatalogFixtures
@@ -35,7 +36,8 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class StateSurvivesTest {
 
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val writes = EveryWriteReturns()
+    @get:Rule(order = 1) val compose = createComposeRule()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private fun s(id: Int, vararg args: Any) = context.getString(id, *args)

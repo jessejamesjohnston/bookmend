@@ -25,7 +25,7 @@ class TrueWordsTest {
     fun theNotificationNamesWhatIsHappening() {
         shadowOf(ApplicationProvider.getApplicationContext<android.app.Application>()).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val controller = FlashNotificationController(context).apply { createChannel() }
+        val controller = FlashNotificationController(context, "a drive").apply { createChannel(); startKeepAlive() }
         val words = mapOf(
             FlashNotificationController.Phase.FLASHING to "written",
             FlashNotificationController.Phase.VERIFYING to "checked",
@@ -37,6 +37,7 @@ class TrueWordsTest {
             assertTrue("$phase: $text", text.endsWith(word))
             assertTrue("$phase: $text", text.startsWith("42"))
         }
+        controller.stopKeepAlive()
     }
 
     @Test

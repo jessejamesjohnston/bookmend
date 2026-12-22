@@ -5,7 +5,7 @@ import com.merrimentlabs.bookmend.data.CatalogFixtures
 import com.merrimentlabs.bookmend.data.DeviceFamily
 import com.merrimentlabs.bookmend.data.RecoveryRepository
 import com.merrimentlabs.bookmend.ui.screens.EraseViewModel
-import com.merrimentlabs.bookmend.ui.screens.FlashViewModel
+import com.merrimentlabs.bookmend.ui.screens.FlashViewModels
 import com.merrimentlabs.bookmend.usb.UsbFlasher
 import com.merrimentlabs.bookmend.usb.WriteGrant
 import com.merrimentlabs.bookmend.usb.fake.BytesSource
@@ -50,6 +50,7 @@ import org.robolectric.shadow.api.Shadow
 class WritesNeedAHoldTest {
 
     private val app: Application = ApplicationProvider.getApplicationContext()
+    private val screens = FlashViewModels(app)
     private val device: UsbDevice = Shadow.newInstanceOf(UsbDevice::class.java)
     private val dispatcher = UnconfinedTestDispatcher()
     private val repo = RecoveryRepository(
@@ -58,7 +59,10 @@ class WritesNeedAHoldTest {
     )
 
     @Before fun main() = Dispatchers.setMain(dispatcher)
-    @After fun reset() = Dispatchers.resetMain()
+    @After fun reset() {
+        screens.leaveAll()
+        Dispatchers.resetMain()
+    }
 
     private enum class Kind { CATALOG, FILE, ERASE }
 
@@ -110,7 +114,7 @@ class WritesNeedAHoldTest {
                     val vm = EraseViewModel(app, wizard.takeEraseGrant(), flasher).apply { start() }
                     vm.uiState.first { it.isFinished || it.isInterrupted }
                 } else {
-                    val vm = FlashViewModel(app, wizard.takeFlashRequest(), flasher).apply { start() }
+                    val vm = screens.make(wizard.takeFlashRequest(), flasher).apply { start() }
                     vm.uiState.first { it.isFinished || it.isInterrupted }
                 }
             }

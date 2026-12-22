@@ -110,6 +110,9 @@ class UsbFlasher(
 
     private val engine = FlashEngine(finishingNoteAfterMs = finishingNoteAfterMs)
 
+    /** How much of an image this flasher has put on the drive, in this attempt or an earlier one. */
+    val imageOnDrive: ImageOnDrive get() = engine.imageOnDrive
+
     /**
      * The one way a drive is opened for writing or erasing: only if the device
      * now at the held path is still the held drive ([ConfirmedDrive]), checked
@@ -201,13 +204,16 @@ class UsbFlasher(
      * @param onStep Human-readable phase announcements.
      * @param onProgress Write progress, 0..1.
      * @param onVerifyProgress Read-back verification progress, 0..1.
+     * @param onImageOnDrive How much of the image the drive holds, at each change: part of
+     *   it just before the first byte is sent, all of it once the drive has saved the last.
      */
     suspend fun flashImageToUsb(
         grant: WriteGrant,
         image: ImageToWrite,
         onStep: (String) -> Unit,
         onProgress: (Float) -> Unit,
-        onVerifyProgress: (Float) -> Unit = {}
+        onVerifyProgress: (Float) -> Unit = {},
+        onImageOnDrive: (ImageOnDrive) -> Unit = {},
     ): Result = withContext(Dispatchers.IO) {
         var releaseDrive: (() -> Unit)? = null
         var stream: InputStream? = null
@@ -237,6 +243,7 @@ class UsbFlasher(
                 override fun onStep(step: FlashEngine.Step) = onStep(context.getString(stepText(step, local)))
                 override fun onProgress(fraction: Float) = onProgress(fraction)
                 override fun onVerifyProgress(fraction: Float) = onVerifyProgress(fraction)
+                override fun onImageOnDrive(holds: ImageOnDrive) = onImageOnDrive(holds)
             }
             when (val outcome = engine.flash(opened, drive.bot, expected, catalogSize, listener, requireDiskImage = local)) {
                 is FlashEngine.Outcome.Success -> Result.Success(outcome.verification, outcome.flushConfirmed, outcome.sizeKnown)

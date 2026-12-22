@@ -37,17 +37,21 @@ import org.robolectric.shadow.api.Shadow
 class UnconfirmedFlushWordsTest {
 
     private val app: Application = ApplicationProvider.getApplicationContext()
+    private val screens = FlashViewModels(app)
     private fun s(id: Int) = app.getString(id)
     private val device: UsbDevice = Shadow.newInstanceOf(UsbDevice::class.java).also {
         org.robolectric.util.ReflectionHelpers.setField(it, "mName", "/dev/bus/usb/008/001")
     }
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
-    @After fun reset() = Dispatchers.resetMain()
+    @After fun reset() {
+        screens.leaveAll()
+        Dispatchers.resetMain()
+    }
 
     private fun writeTo(drive: FakeMassStorage): FlashUiState {
         val image = diskImage(100_000)
-        val vm = FlashViewModel(app, FlashRequest(WriteGrant(device), ImageToWrite.LocalFile("content://t/r.bin"), DeviceFamily.CHROMEBOOK, null),
+        val vm = screens.make(FlashRequest(WriteGrant(device), ImageToWrite.LocalFile("content://t/r.bin"), DeviceFamily.CHROMEBOOK, null),
             UsbFlasher(app, FakeDriveConnector(drive), BytesSource(image, false)))
         vm.start()
         return runBlocking { withTimeout(10_000) { vm.uiState.first { it.isFinished } } }

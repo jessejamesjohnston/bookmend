@@ -10,13 +10,13 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
-import android.util.Log
 import androidx.annotation.RequiresApi
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.merrimentlabs.bookmend.MainActivity
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.util.englishString
+import java.util.UUID
 
 /**
  * Owns every notification and foreground-service concern of the flash flow.
@@ -26,6 +26,8 @@ import com.merrimentlabs.bookmend.util.englishString
  * 1. The "flash_progress" notification channel.
  * 2. The [KeepAliveService] Foreground Service, which claims foreground priority so the
  *    OS doesn't kill the multi-minute write when the app is backgrounded.
+ *    The service and its notification are the whole process's, so each write holds them under its
+ *    own token ([KeepAlive]), and only the last write to let go ends them.
  * 3. The progress notification itself: on API 36 (Android 16) an "amber-alert style"
  *    Live Update built with `Notification.ProgressStyle()` and `setShortCriticalText`
  *    (projected into the status-bar chip), with a `NotificationCompat` fallback for
@@ -33,26 +35,37 @@ import com.merrimentlabs.bookmend.util.englishString
  *
  * Keeping all of that here means [com.merrimentlabs.bookmend.ui.screens.FlashViewModel]
  * only decides *when* to notify, never *how*.
+ *
+ * @param drive The drive written ([DriveIdentity.code]). Its result is posted under it, so two
+ *   drives' results stand side by side, and a drive written again has only its latest.
  */
-class FlashNotificationController(private val context: Context) {
+class FlashNotificationController(private val context: Context, private val drive: String) {
 
-    /** Which phase the progress notification narrates. */
-    /** [STOPPING]: a stop was asked for and the write hasn't answered, so no erase is promised. */
+    /** Names this controller's write among those that hold the service. */
+    private val token = UUID.randomUUID().toString()
+
+    /**
+     * Which phase the progress notification narrates. [STOPPING]: the write was told to stop and
+     * hasn't answered, so no erase is promised.
+     */
     enum class Phase { STOPPING, ERASING, FLASHING, VERIFYING }
 
     companion object {
         /** The icon's navy, for the notification accent. */
         private val BRAND_NAVY = 0xFF2E3B63.toInt()
-        private const val TAG = "FlashNotifications"
         private const val CHANNEL_ID = "flash_progress"
-        /** The one notification: progress, then the result; [KeepAliveService] holds the foreground with it. */
+        /** The one progress notification; [KeepAliveService] holds the foreground with it. */
         internal const val NOTIFICATION_ID = 1001
+        /**
+         * A write's result, under its drive's code. Its own id, because Android takes the progress
+         * notification down on its own time after the service ends, and would take a result with it.
+         */
+        internal const val RESULT_ID = 1002
         private const val REQUEST_PROMOTED_ONGOING = "android.requestPromotedOngoing"
     }
 
     private val notificationManager =
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-
 
     private val pendingIntent: PendingIntent by lazy {
         val intent = Intent(context, MainActivity::class.java).apply {
@@ -85,24 +98,19 @@ class FlashNotificationController(private val context: Context) {
             context.getString(R.string.notif_preparing_text),
             context.getString(R.string.notif_preparing_chip)
         )
-        KeepAliveService.currentNotification = initialNotif
-
-        val serviceIntent = Intent(context, KeepAliveService::class.java)
-        try {
-            context.startForegroundService(serviceIntent)
-        } catch (e: Exception) {
-            Log.e(TAG, "Could not start KeepAliveService", e)
-        }
-    }
-
-    /** Stops [KeepAliveService] once the flash finishes, fails, or is canceled. */
-    fun stopKeepAlive() {
-        context.stopService(Intent(context, KeepAliveService::class.java))
+        KeepAlive.hold(context, token, drive, initialNotif)
     }
 
     /**
+     * The write has returned: ends [KeepAliveService] and the progress notification, unless another
+     * write still needs them. Only the write that asked for the service can end it.
+     */
+    fun stopKeepAlive() = KeepAlive.letGo(context, token)
+
+    /**
      * Publishes the current progress: refreshes the notification the Foreground
-     * Service is holding and (if the user granted notification permission) posts it.
+     * Service is holding and (if the user granted notification permission) posts it. Does nothing
+     * before the write starts or after it ends.
      */
     fun postProgress(progress: Float, phase: Phase) {
         // The status-bar chip only fits a short word, hence a compact variant of each title.
@@ -125,18 +133,33 @@ class FlashNotificationController(private val context: Context) {
             Phase.FLASHING -> context.englishString(R.string.notif_percent_written, progress * 100)
         }
 
-        val notification = buildProgressNotification(progress, title, text, chipText)
-        KeepAliveService.currentNotification = notification
-        notifyIfPermitted(notification)
+        KeepAlive.update(context, token, buildProgressNotification(progress, title, text, chipText))
     }
 
-    /** Removes the progress notification (the user is looking at the app again). */
-    fun dismissProgress() {
-        notificationManager.cancel(NOTIFICATION_ID)
+    /** Removes this write's notifications: the person is looking at its screen again. */
+    fun dismiss() {
+        KeepAlive.hide(context, token)
+        notificationManager.cancel(drive, RESULT_ID)
     }
 
-    /** Posts the terminal success/error notification shown when the app is backgrounded. */
-    fun postCompletion(title: String, text: String, isError: Boolean) {
+    /**
+     * This write (or an erase) has changed what the drive holds, so what an earlier write said about
+     * it is no longer true: its result goes away, and it says nothing more ([speaksForDrive]).
+     */
+    fun claimDrive() {
+        KeepAlive.claimDrive(token, drive)
+        notificationManager.cancel(drive, RESULT_ID)
+    }
+
+    /** True while this write is under way ([stopKeepAlive] ends it) and nothing newer has changed the drive. */
+    fun speaksForDrive(): Boolean = KeepAlive.speaksForItsDrive(token)
+
+    /**
+     * Posts how the write ended, for a person who isn't on its screen.
+     *
+     * @return False when Android won't show it: notifications are off, for the app or for this channel.
+     */
+    fun postCompletion(title: String, text: String): Boolean {
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle(title)
@@ -144,13 +167,10 @@ class FlashNotificationController(private val context: Context) {
             .setOngoing(false)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
-        notifyIfPermitted(builder.build())
-    }
-
-    private fun notifyIfPermitted(notification: Notification) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) {
-            notificationManager.notify(NOTIFICATION_ID, notification)
-        }
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
+        notificationManager.notify(drive, RESULT_ID, builder.build())
+        return notificationManager.areNotificationsEnabled() &&
+            notificationManager.getNotificationChannel(CHANNEL_ID)?.importance != NotificationManager.IMPORTANCE_NONE
     }
 
     /**

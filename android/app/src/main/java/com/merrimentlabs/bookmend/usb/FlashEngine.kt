@@ -65,6 +65,9 @@ class FlashEngine(
         fun onStep(step: Step) {}
         fun onProgress(fraction: Float) {}
         fun onVerifyProgress(fraction: Float) {}
+
+        /** The drive holds this much of the image: [ImageOnDrive.PART] comes just before an attempt's first byte is sent. */
+        fun onImageOnDrive(holds: ImageOnDrive) {}
     }
 
     @Volatile
@@ -72,6 +75,16 @@ class FlashEngine(
 
     @Volatile
     private var isVerificationSkipped = false
+
+    /** How much of an image this engine has put on the drive, in this attempt or an earlier one. */
+    @Volatile
+    var imageOnDrive = ImageOnDrive.NONE
+        private set
+
+    private fun nowHolds(holds: ImageOnDrive, listener: Listener) {
+        imageOnDrive = holds
+        listener.onImageOnDrive(holds)
+    }
 
     /**
      * Stops the write. Once every byte is written the drive holds a whole
@@ -95,6 +108,8 @@ class FlashEngine(
     fun reset() {
         isCanceled = false
         isVerificationSkipped = false
+        // The last attempt's image is still there, and it failed its checks: no whole image to speak of.
+        if (imageOnDrive == ImageOnDrive.WHOLE) imageOnDrive = ImageOnDrive.PART
     }
 
     /**
@@ -148,6 +163,7 @@ class FlashEngine(
         val flush = flush(bot, listener)
         if (flush == BotDevice.FlushOutcome.FAILED) return Outcome.Failed(Failure.FLUSH)
         val flushConfirmed = flush != BotDevice.FlushOutcome.UNCONFIRMED
+        if (flushConfirmed) nowHolds(ImageOnDrive.WHOLE, listener)
 
         // Authenticity: a zip's central directory sits past the .bin entry, so
         // drain the rest of the download before comparing checksums.
@@ -232,6 +248,8 @@ class FlashEngine(
                 if (!RecoveryImageFormat.isDiskImage(bytes)) return Written.Stopped(Outcome.Failed(Failure.NOT_A_RECOVERY_IMAGE))
                 headChecked = true
             }
+            // Before the attempt's first byte: from here on, whatever ends it leaves part of an image.
+            if (lba == 0L) nowHolds(ImageOnDrive.PART, listener)
             if (bot.writeSectors(lba, bytes)) {
                 lba += bytes.size / SECTOR
                 return null

@@ -165,6 +165,9 @@
     <string name="error_drive_changed">Couldn\'t use the drive at that port: it isn\'t the one you chose. Choose the drive again.</string>
     <string name="error_off_host">Couldn\'t download the recovery image. Google\'s server sent it somewhere other than dl.google.com, so Bookmend stopped. Try again later.</string>
     <string name="error_no_connection">Couldn\'t reach Google\'s download server. Check your connection and try again.</string>
+    <!-- After a broken download, once some of the image is on the drive. -->
+    <string name="error_part_written">The drive may be partly written. Erase it before using it.</string>
+    <string name="error_part_written_unplugged">The drive was unplugged, so it may be partly written. Plug it in and erase it before using it.</string>
     <string name="error_download_lost">The download kept dropping. Check your connection and try again.</string>
 
     <!-- Flash screen -->
@@ -201,6 +204,12 @@
     <string name="flash_verified_chip">Matches Google\'s checksum</string>
     <string name="flash_download_verified_chip">Download matches Google\'s checksum</string>
     <string name="flash_checked_chip">Every byte matches the file</string>
+
+    <!-- A write whose screen was left before it finished: its notification, or a dialog the next time the app opens. -->
+    <string name="left_partly_written">Stopped. The drive may be partly written. Erase it before using it.</string>
+    <string name="left_unchecked">Stopped before the drive was checked. Erase it before using it.</string>
+    <string name="erase_before_use">Erase the drive before using it</string>
+    <string name="left_unwritten">Stopped. Nothing was written to the drive.</string>
 
     <!-- After-flash guide -->
     <string name="guide_title">Now recover your %1$s</string>

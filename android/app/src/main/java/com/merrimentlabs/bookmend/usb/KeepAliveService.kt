@@ -14,7 +14,8 @@ import android.util.Log
  * one stopped halfway leaves a drive that starts nothing. In the foreground, the process and the
  * USB connection it owns stay alive while the person uses other apps.
  *
- * The service shows the notification [FlashNotificationController] built last
+ * [KeepAlive] starts it for the first write and ends it with the last. The service shows the
+ * notification [FlashNotificationController] built last
  * ([currentNotification]): the progress, and on Android 16 the Live Update chip. Nothing binds to
  * it, and Android doesn't restart it after stopping it, since the write it kept alive is gone too.
  */
@@ -43,7 +44,7 @@ class KeepAliveService : Service() {
     companion object {
         private const val TAG = "KeepAliveService"
 
-        /** The notification to show, set by [FlashNotificationController] before it starts the service. */
+        /** The notification to show, set by [KeepAlive] before it starts the service. */
         @Volatile
         var currentNotification: Notification? = null
     }

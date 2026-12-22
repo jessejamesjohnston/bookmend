@@ -3,6 +3,7 @@ package com.merrimentlabs.bookmend.ui.screens
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.ui.FlashRequest
 import com.merrimentlabs.bookmend.usb.UsbFlasher
+import com.merrimentlabs.bookmend.usb.WriteRecord
 import android.app.Application
 import android.view.ViewTreeObserver
 import androidx.activity.compose.BackHandler
@@ -72,6 +73,9 @@ fun FlashScreen(
     }
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     if (uiState.isInterrupted) {
+        // The notice says what the write may have left on the drive, so nothing else needs to.
+        val context = LocalContext.current
+        LaunchedEffect(Unit) { WriteRecord(context).run { forget(untold().keys) } }
         // The top bar's Close says "Start over", and Back and Escape arrive the same way: all go to the start.
         BackHandler(onBack = onFinish)
         InterruptedNotice(R.string.interrupted_body_write, onChooseDriveAgain, onFinish)

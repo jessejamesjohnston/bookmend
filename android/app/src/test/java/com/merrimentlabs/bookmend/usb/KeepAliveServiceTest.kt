@@ -20,7 +20,7 @@ class KeepAliveServiceTest {
 
     @Test
     fun aWriteHoldsTheForegroundWithItsNotificationAndLetsGoWhenItEnds() {
-        val notifications = FlashNotificationController(app)
+        val notifications = FlashNotificationController(app, "a drive")
         notifications.createChannel()
         notifications.startKeepAlive()
 

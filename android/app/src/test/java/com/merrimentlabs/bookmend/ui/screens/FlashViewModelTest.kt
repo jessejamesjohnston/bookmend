@@ -48,6 +48,7 @@ import org.robolectric.shadow.api.Shadow
 class FlashViewModelTest {
 
     private val app: Application = ApplicationProvider.getApplicationContext()
+    private val screens = FlashViewModels(app)
     private val device: UsbDevice = Shadow.newInstanceOf(UsbDevice::class.java).also {
         org.robolectric.util.ReflectionHelpers.setField(it, "mName", "/dev/bus/usb/001/002")
     }
@@ -55,7 +56,12 @@ class FlashViewModelTest {
     private val zip = zipOf("image.bin" to image)
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
-    @After fun reset() = Dispatchers.resetMain()
+    @After fun reset() {
+        // One test runs its main thread by hand; the rest of its write lands by itself.
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        screens.leaveAll()
+        Dispatchers.resetMain()
+    }
 
     private fun request(digest: ExpectedDigest? = ExpectedDigest.sha1(sha1Hex(zip))) =
         FlashRequest(
@@ -66,7 +72,7 @@ class FlashViewModelTest {
         )
 
     private fun vm(drive: FakeMassStorage = FakeMassStorage(4096), source: ImageSourceOpener = BytesSource(zip, isZip = true), request: FlashRequest = request()) =
-        FlashViewModel(app, request, UsbFlasher(app, FakeDriveConnector(drive), source))
+        screens.make(request, UsbFlasher(app, FakeDriveConnector(drive), source))
 
     private fun FlashViewModel.finished(): FlashUiState = runBlocking {
         withTimeout(10_000) { uiState.first { it.isFinished } }
@@ -116,7 +122,7 @@ class FlashViewModelTest {
     fun retryingTwiceStartsOneWrite() {
         val drive = FakeMassStorage(4096).apply { corruptReadAtLba = 5 }
         val connector = FakeDriveConnector(drive)
-        val vm = FlashViewModel(app, request(), UsbFlasher(app, connector, BytesSource(zip, isZip = true))).apply { start() }
+        val vm = screens.make(request(), UsbFlasher(app, connector, BytesSource(zip, isZip = true))).apply { start() }
         vm.finished()
         drive.corruptReadAtLba = null
         // Two taps on Try again before the screen changes.
@@ -177,7 +183,7 @@ class FlashViewModelTest {
             override fun bulkIn(buffer: ByteArray, length: Int, timeoutMs: Int) = drive.bulkIn(buffer, length, timeoutMs)
         }
         val flasher = UsbFlasher(app, { com.merrimentlabs.bookmend.usb.Claim.Ok(com.merrimentlabs.bookmend.usb.bot.BotDevice(slowReads)) {} }, BytesSource(image, false))
-        vm = FlashViewModel(app, request(digest = null), flasher).apply { start() }
+        vm = screens.make(request(digest = null), flasher).apply { start() }
         runBlocking { withTimeout(10_000) { vm.uiState.first { it.isVerifying } } }
 
         vm.cancelFlashAndReset()
@@ -200,7 +206,7 @@ class FlashViewModelTest {
             override fun bulkIn(buffer: ByteArray, length: Int, timeoutMs: Int) = drive.bulkIn(buffer, length, timeoutMs)
         }
         val flasher = UsbFlasher(app, { com.merrimentlabs.bookmend.usb.Claim.Ok(com.merrimentlabs.bookmend.usb.bot.BotDevice(slowReads)) {} }, BytesSource(image, false))
-        val vm = FlashViewModel(app, request(digest = null), flasher).apply { start() }
+        val vm = screens.make(request(digest = null), flasher).apply { start() }
         runBlocking { withTimeout(10_000) { vm.uiState.first { it.isVerifying } } }
 
         vm.cancelFlashAndReset()
@@ -226,7 +232,7 @@ class FlashViewModelTest {
                 override fun read(b: ByteArray, off: Int, len: Int): Int { go.await(10, java.util.concurrent.TimeUnit.SECONDS); return super.read(b, off, len) }
             }, image.size.toLong(), isZip = false))
         }
-        val vm = FlashViewModel(app, request(digest = null), UsbFlasher(app, connector, held))
+        val vm = screens.make(request(digest = null), UsbFlasher(app, connector, held))
         vm.start()
         main.scheduler.runCurrent()
         go.countDown()
@@ -267,7 +273,7 @@ class FlashViewModelTest {
         val big = diskImage(400_000)
         val bigZip = zipOf("image.bin" to big)
         val request = FlashRequest(WriteGrant(device), ImageToWrite.Download("https://example.test/r.zip", ExpectedDigest.sha1(sha1Hex(bigZip)), big.size.toLong()), DeviceFamily.CHROMEBOOK, "Acer 514")
-        val vm = FlashViewModel(app, request, slowCheckFlasher(FakeMassStorage(65_536), BytesSource(bigZip, isZip = true))).apply { start() }
+        val vm = screens.make(request, slowCheckFlasher(FakeMassStorage(65_536), BytesSource(bigZip, isZip = true))).apply { start() }
         runBlocking { withTimeout(10_000) { vm.uiState.first { it.isVerifying } } }
         vm.skipVerification()
         val state = vm.finished()
@@ -312,7 +318,7 @@ class FlashViewModelTest {
         }
         val request = FlashRequest(WriteGrant(device), ImageToWrite.Download("https://example.test/r.zip", ExpectedDigest.sha1(sha1Hex(bigZip)), big.size.toLong()), DeviceFamily.CHROMEBOOK, "Acer 514")
         val drive = FakeMassStorage(65_536)
-        vm = FlashViewModel(app, request, UsbFlasher(app, FakeDriveConnector(drive), endsWithAStop)).apply { start() }
+        vm = screens.make(request, UsbFlasher(app, FakeDriveConnector(drive), endsWithAStop)).apply { start() }
         val state = vm.finished()
 
         // Until the write's result is in, nobody knows whether the drive will be erased.
@@ -345,7 +351,7 @@ class FlashViewModelTest {
         // Android lets Bookmend open it. No Bookmend screen ever named that drive.
         val held = FakeMassStorage(4096).apply { corruptReadAtLba = 5 }
         val other = FakeMassStorage(4096)
-        val vm = FlashViewModel(app, request(), UsbFlasher(app, SwappingConnector(held, other), BytesSource(zip, isZip = true))).apply { start() }
+        val vm = screens.make(request(), UsbFlasher(app, SwappingConnector(held, other), BytesSource(zip, isZip = true))).apply { start() }
         vm.finished()
         com.merrimentlabs.bookmend.usb.UsbDetachLog.detached(device.deviceName)
 
@@ -385,7 +391,7 @@ class FlashViewModelTest {
             override fun bulkIn(buffer: ByteArray, length: Int, timeoutMs: Int) = if (gone) -1 else drive.bulkIn(buffer, length, timeoutMs)
         }
         val flasher = UsbFlasher(app, { com.merrimentlabs.bookmend.usb.Claim.Ok(com.merrimentlabs.bookmend.usb.bot.BotDevice(pulled)) {} }, BytesSource(zip, isZip = true))
-        val state = FlashViewModel(app, request(), flasher).apply { start() }.finished()
+        val state = screens.make(request(), flasher).apply { start() }.finished()
 
         assertEquals(app.getString(R.string.error_drive_unplugged), state.stepText)
         assertFalse("Try again isn't offered for a drive that was pulled", state.canRetry)

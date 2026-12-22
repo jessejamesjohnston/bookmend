@@ -1,5 +1,6 @@
 package com.merrimentlabs.bookmend.ui
 
+import com.merrimentlabs.bookmend.ui.screens.EveryWriteReturns
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.data.CatalogFetcher
 import com.merrimentlabs.bookmend.data.CatalogFixtures
@@ -30,6 +31,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.test.core.app.ApplicationProvider
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -47,7 +49,8 @@ import org.robolectric.shadow.api.Shadow
 @RunWith(RobolectricTestRunner::class)
 class RestoredWriteTest {
 
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 0) val writes = EveryWriteReturns()
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private fun s(id: Int) = context.getString(id)
@@ -62,9 +65,14 @@ class RestoredWriteTest {
         Dispatchers.Unconfined
     )
 
+    private val processes = mutableListOf<ViewModelStoreOwner>()
+
     private fun freshProcess() = object : ViewModelStoreOwner {
         override val viewModelStore = ViewModelStore()
-    }
+    }.also { processes += it }
+
+    /** A process that died took its view models with it; here they are cleared, or they would go on listening for unplugs. */
+    @After fun endTheProcesses() = processes.forEach { it.viewModelStore.clear() }
 
     /** Everything a process keeps across its own death: the saved state, copied as Android would. */
     private fun SavedStateHandle.afterProcessDeath() = SavedStateHandle(keys().associateWith { get<Any>(it) })

@@ -82,10 +82,11 @@ class EnglishNumbersTest {
 
     private fun progressNotificationText(fraction: Float): String {
         shadowOf(app).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
-        val controller = FlashNotificationController(app).apply { createChannel() }
+        val controller = FlashNotificationController(app, "a drive").apply { createChannel(); startKeepAlive() }
         controller.postProgress(fraction, FlashNotificationController.Phase.VERIFYING)
         val manager = app.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val posted = shadowOf(manager).allNotifications.last()
+        controller.stopKeepAlive()
         return posted.extras.getCharSequence(Notification.EXTRA_TEXT).toString()
     }
 }

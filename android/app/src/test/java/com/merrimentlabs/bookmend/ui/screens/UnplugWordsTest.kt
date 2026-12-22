@@ -53,11 +53,15 @@ import org.robolectric.shadow.api.Shadow
 class UnplugWordsTest {
 
     private val app: Application = ApplicationProvider.getApplicationContext()
+    private val screens = FlashViewModels(app)
     private fun s(id: Int) = app.getString(id)
     private var nextPath = 1
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
-    @After fun reset() = Dispatchers.resetMain()
+    @After fun reset() {
+        screens.leaveAll()
+        Dispatchers.resetMain()
+    }
 
     private fun device(path: String): UsbDevice = Shadow.newInstanceOf(UsbDevice::class.java).also {
         org.robolectric.util.ReflectionHelpers.setField(it, "mName", path)
@@ -71,7 +75,7 @@ class UnplugWordsTest {
 
     private fun vm(drive: FakeMassStorage, image: ImageToWrite = catalog(), path: String = "/dev/bus/usb/007/${nextPath++}"): Pair<FlashViewModel, String> {
         val grant = WriteGrant(device(path))
-        return FlashViewModel(app, FlashRequest(grant, image, DeviceFamily.CHROMEBOOK, null), UsbFlasher(app, FakeDriveConnector(drive), BytesSource(zip, isZip = true))) to path
+        return screens.make(FlashRequest(grant, image, DeviceFamily.CHROMEBOOK, null), UsbFlasher(app, FakeDriveConnector(drive), BytesSource(zip, isZip = true))) to path
     }
 
     private fun FlashViewModel.finished(): FlashUiState = runBlocking { withTimeout(10_000) { uiState.first { it.isFinished } } }
@@ -167,7 +171,7 @@ class UnplugWordsTest {
             }, -1, isZip = false))
         }
         val grant = WriteGrant(device("/dev/bus/usb/007/${nextPath++}"))
-        val vm = FlashViewModel(app, FlashRequest(grant, ImageToWrite.LocalFile("content://t/r.bin"), DeviceFamily.CHROMEBOOK, null), UsbFlasher(app, FakeDriveConnector(FakeMassStorage(4096)), stall))
+        val vm = screens.make(FlashRequest(grant, ImageToWrite.LocalFile("content://t/r.bin"), DeviceFamily.CHROMEBOOK, null), UsbFlasher(app, FakeDriveConnector(FakeMassStorage(4096)), stall))
         try {
             vm.start()
             assertTrue("the write is waiting on the download", reading.await(5, java.util.concurrent.TimeUnit.SECONDS))

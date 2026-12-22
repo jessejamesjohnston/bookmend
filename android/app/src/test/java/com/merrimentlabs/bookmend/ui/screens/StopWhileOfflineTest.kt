@@ -57,6 +57,7 @@ class StopWhileOfflineTest {
     @get:org.junit.Rule val timeout: org.junit.rules.Timeout = org.junit.rules.Timeout(60, java.util.concurrent.TimeUnit.SECONDS)
 
     private val app: Application = ApplicationProvider.getApplicationContext()
+    private val screens = FlashViewModels(app)
     private val device: UsbDevice = Shadow.newInstanceOf(UsbDevice::class.java)
     private val image = diskImage(600_000)
     private val release = CountDownLatch(1)
@@ -65,6 +66,7 @@ class StopWhileOfflineTest {
 
     @After fun reset() {
         release.countDown()
+        screens.leaveAll()
         Dispatchers.resetMain()
     }
 
@@ -85,7 +87,7 @@ class StopWhileOfflineTest {
     ): Triple<FlashUiState, FakeMassStorage, FlashViewModel> {
         val drive = FakeMassStorage(65_536)
         val flasher = flasherFor(drive)
-        val vm = FlashViewModel(app, request, flasher).apply { start() }
+        val vm = screens.make(request, flasher).apply { start() }
         runBlocking { withTimeout(10_000) { vm.uiState.first { it.stepText == app.getString(waitFor) } } }
         // Let the download settle into its wait.
         Thread.sleep(settle)
@@ -268,7 +270,7 @@ class StopWhileOfflineTest {
         try {
             val drive = FakeMassStorage(65_536)
             val flasher = UsbFlasher(app, FakeDriveConnector(drive))
-            val vm = FlashViewModel(app, FlashRequest(WriteGrant(device), ImageToWrite.LocalFile(uri.toString()), DeviceFamily.CHROMEBOOK, null), flasher).apply { start() }
+            val vm = screens.make(FlashRequest(WriteGrant(device), ImageToWrite.LocalFile(uri.toString()), DeviceFamily.CHROMEBOOK, null), flasher).apply { start() }
             runBlocking { withTimeout(10_000) { vm.uiState.first { it.stepText == app.getString(R.string.step_writing_usb) } } }
             assertTrue("the read is stalled", stalled.stalled.await(10, TimeUnit.SECONDS))
 

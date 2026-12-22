@@ -49,9 +49,15 @@ import org.robolectric.shadow.api.Shadow
 class UnplugTest {
 
     private val app: Application = ApplicationProvider.getApplicationContext()
+    private val screens = FlashViewModels(app)
 
     @Before fun main() = Dispatchers.setMain(UnconfinedTestDispatcher())
-    @After fun reset() = Dispatchers.resetMain()
+    @After fun reset() {
+        // One test runs its main thread by hand; the rest of its write lands by itself.
+        Dispatchers.setMain(UnconfinedTestDispatcher())
+        screens.leaveAll()
+        Dispatchers.resetMain()
+    }
 
     private fun device(path: String): UsbDevice = Shadow.newInstanceOf(UsbDevice::class.java).also {
         org.robolectric.util.ReflectionHelpers.setField(it, "mName", path)
@@ -95,7 +101,7 @@ class UnplugTest {
         val port = TwinPort(a, b, device(path), device(path))
         val grant = WriteGrant(port.heldDevice, DriveIdentity(path, 0x0781, 0x5583, "4C530001", a.totalSectors * 512), UsbDetachLog.mark(path))
         val stall = Stall()
-        val vm = FlashViewModel(app, FlashRequest(grant, ImageToWrite.LocalFile("content://test/r.bin"), DeviceFamily.CHROMEBOOK, null), UsbFlasher(app, port, stall))
+        val vm = screens.make(FlashRequest(grant, ImageToWrite.LocalFile("content://test/r.bin"), DeviceFamily.CHROMEBOOK, null), UsbFlasher(app, port, stall))
         vm.start()
         assertTrue("the download opened", stall.opened.await(5, TimeUnit.SECONDS))
 
@@ -127,7 +133,7 @@ class UnplugTest {
         val a = FakeMassStorage(4096).apply { corruptReadAtLba = 5 }
         val port = TwinPort(a, FakeMassStorage(4096), device(path), device(path))
         val grant = WriteGrant(port.heldDevice, DriveIdentity(path, 0x0781, 0x5583, "4C530001", a.totalSectors * 512), UsbDetachLog.mark(path))
-        val vm = FlashViewModel(app, FlashRequest(grant, ImageToWrite.LocalFile("content://test/r.bin"), DeviceFamily.CHROMEBOOK, null),
+        val vm = screens.make(FlashRequest(grant, ImageToWrite.LocalFile("content://test/r.bin"), DeviceFamily.CHROMEBOOK, null),
             UsbFlasher(app, port, com.merrimentlabs.bookmend.usb.fake.BytesSource(image, false)))
         vm.start()
         val deadline = System.currentTimeMillis() + 10_000
@@ -151,7 +157,7 @@ class UnplugTest {
         val a = FakeMassStorage(4096).apply { corruptReadAtLba = 5 }
         val port = TwinPort(a, FakeMassStorage(4096), device(path), device(path))
         val grant = WriteGrant(port.heldDevice, DriveIdentity(path, 0x0781, 0x5583, "4C530001", a.totalSectors * 512), UsbDetachLog.mark(path))
-        val vm = FlashViewModel(app, FlashRequest(grant, ImageToWrite.LocalFile("content://test/r.bin"), DeviceFamily.CHROMEBOOK, null),
+        val vm = screens.make(FlashRequest(grant, ImageToWrite.LocalFile("content://test/r.bin"), DeviceFamily.CHROMEBOOK, null),
             UsbFlasher(app, port, com.merrimentlabs.bookmend.usb.fake.BytesSource(image, false)))
         vm.start()
         val failed = runBlocking { withTimeout(10_000) { vm.uiState.first { it.isFinished } } }

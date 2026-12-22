@@ -1,5 +1,6 @@
 package com.merrimentlabs.bookmend.ui
 
+import com.merrimentlabs.bookmend.ui.screens.EveryWriteReturns
 import com.merrimentlabs.bookmend.ui.theme.BookmendTheme
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.RoborazziOptions
@@ -55,7 +56,8 @@ import org.robolectric.shadow.api.Shadow
 @Config(qualifiers = "w412dp-h915dp-xxhdpi")
 @OptIn(ExperimentalRoborazziApi::class)
 class WriteScreensTest {
-    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    @get:Rule(order = 0) val writes = EveryWriteReturns()
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
     private fun s(id: Int, vararg args: Any) = context.getString(id, *args)
