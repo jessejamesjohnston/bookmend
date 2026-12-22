@@ -50,6 +50,7 @@ class BookmendPicturesTest(@Suppress("unused") private val file: String, private
     companion object {
         private val FOLD = Look(PictureWindow.FOLD)
         private const val MODEL = "Lenovo Chromebook Plus 2-in-1 (14\", 10)"
+        private val CATALOG = CatalogParser.chromeOs(PictureCatalog.chromeOs, false)
         private const val IMAGE_BYTES = 4_619_026_944
 
         /** The whole app at [route], over the public catalog's sample. */
@@ -93,15 +94,15 @@ class BookmendPicturesTest(@Suppress("unused") private val file: String, private
             Shot("family", "choose", Look.EVERY + FOLD) { app(Route.Family.pattern) },
             Shot("models", "list", Look.EVERY + FOLD) {
                 app("models")
-                waitForText("Acer Chromebook 514")
+                waitForText(CATALOG.first().name)
             },
             Shot("models", "versions", Look.EVERY + FOLD) {
                 screen {
                     ModelBrowserScreen(
-                        DeviceFamily.CHROMEBOOK, CatalogState.Ready(CatalogParser.chromeOs(PictureCatalog.chromeOs, false)), null, null, {}, {},
+                        DeviceFamily.CHROMEBOOK, CatalogState.Ready(CATALOG), null, null, {}, {},
                     )
                 }
-                tap("Acer Chromebook 514")
+                tap(CATALOG.first().name)
             },
             Shot("drive", "choose", Look.EVERY + FOLD) { drives(confirming = null) },
             Shot("drive", "confirm", Look.BRIEF + Look(PictureWindow.LAPTOP)) { drives(confirming = "a") },
