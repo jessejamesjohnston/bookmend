@@ -34,7 +34,8 @@ All notable changes to Bookmend are recorded here. The format follows
 - A download that fails part way through a write, damaged or lost, says that the drive may be partly
   written and offers Erase a USB drive.
 - After a stop or an unplug, "may be partly written" appears only once some of the image was sent to
-  the drive. Before, it also appeared while the write was still waiting for its first bytes.
+  the drive. Before, it also appeared while the write was still waiting for its first bytes. A picked
+  file that can't be read before any of it was sent says that nothing was written.
 - After notifications are allowed from the keyboard, focus lands on the Check weekly switch in
   Settings, or on the write's own button on the write screen, instead of on nothing.
 
