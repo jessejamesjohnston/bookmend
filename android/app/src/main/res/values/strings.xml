@@ -118,6 +118,7 @@
     <string name="error_file_read">Couldn\'t read the image file, so the drive may be partly written. Erase the drive, then choose the file again.</string>
     <string name="error_file_short">Couldn\'t read the whole image file. It ended before its full size, so the drive may be partly written. Erase the drive, then choose the file again.</string>
     <string name="error_file_long">Couldn\'t use the image file. It\'s longer than its reported size, so the drive may be partly written. Erase the drive, then choose the file again.</string>
+    <string name="error_file_unwritten">Couldn\'t read the image file. Nothing was written to the drive. Choose the file again.</string>
     <string name="flash_file_size_unknown">The file didn\'t report its size, so Bookmend can\'t tell it read all of it</string>
     <string name="flash_checked_read_chip">Every byte read matches the drive</string>
     <string name="error_open_local">Couldn\'t open the image file. It may have been moved or deleted.</string>

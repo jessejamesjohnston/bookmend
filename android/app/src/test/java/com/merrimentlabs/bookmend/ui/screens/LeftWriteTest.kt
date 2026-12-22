@@ -475,6 +475,20 @@ class LeftWriteTest {
     }
 
     @Test
+    fun aGoodWriteTakesAwayTheResultOfOneThatSentNothing() {
+        val first = Held(Spot.FIRST_READ).start()
+        screens.leave(first.vm)
+        first.letGo()
+        waitUntil("the first write's result") { results().size == 1 }
+        val second = Held(Spot.CHECK)
+        second.vm.start()
+        second.waitUntilHeld()
+        second.letGo()
+        waitUntil("the second write to finish") { second.vm.uiState.value.isFinished }
+        assertEquals(emptyList<String>(), results().map { it.text() })
+    }
+
+    @Test
     fun aFirstWriteThatReturnsWhileASecondConnectsIsStillToldWhenTheSecondFails() {
         shadowOf(app).denyPermissions(Manifest.permission.POST_NOTIFICATIONS)
         val first = Held(Spot.MID_WRITE).start()

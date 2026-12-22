@@ -505,7 +505,7 @@ class FlashViewModel(
         notifications.stopKeepAlive()
         val shown = isBackgrounded && notifications.postCompletion(string(R.string.notif_error_title), message)
         errorNotificationPosted = errorNotificationPosted || isBackgrounded
-        if (isBackgrounded && !shown && (offersErase || partlyWritten)) {
+        if (isBackgrounded && !shown && notifications.hasChangedDrive) {
             // Nobody is looking and no notification can say it. The screen forgets this once it is seen.
             record.leave(drive, if (offersErase) message else joinSentences(message, string(R.string.error_part_written)))
         } else {

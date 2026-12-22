@@ -315,9 +315,10 @@ class UsbFlasher(
             if (local) fileError(R.string.error_file_long, R.string.error_file_long_unplugged) else downloadError(R.string.error_download_lost)
     }
 
-    /** The picked file failed after the write began: the drive may be partly written, so the erase is offered. */
+    /** The picked file failed. Once some of it is on the drive, [words] say so and the erase is offered. */
     private fun fileError(words: Int, unplugged: Int): Result =
-        Result.WriteError(context.getString(words), offersErase = true, wordsIfUnplugged = context.getString(unplugged))
+        if (engine.imageOnDrive == ImageOnDrive.NONE) Result.WriteError(context.getString(R.string.error_file_unwritten))
+        else Result.WriteError(context.getString(words), offersErase = true, wordsIfUnplugged = context.getString(unplugged))
 
     private fun downloadError(words: Int): Result = writeError(context.getString(words))
 

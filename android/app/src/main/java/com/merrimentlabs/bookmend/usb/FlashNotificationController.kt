@@ -45,6 +45,9 @@ class FlashNotificationController(private val context: Context, private val driv
     /** Names this controller's write among those that hold the service. */
     private val token = UUID.randomUUID().toString()
 
+    /** What the result of a write that sent nothing is posted under: beside an earlier write's warning, never over it. */
+    private val unchanged = "$drive/unchanged"
+
     /** This write, or its erase, has changed what the drive holds. Until then, what an earlier one said still stands. */
     @Volatile
     var hasChangedDrive = false
@@ -63,7 +66,7 @@ class FlashNotificationController(private val context: Context, private val driv
         /** The one progress notification; [KeepAliveService] holds the foreground with it. */
         internal const val NOTIFICATION_ID = 1001
         /**
-         * A write's result, under its drive's code, or its own token when it changed nothing. Its own id, because Android takes the progress
+         * A write's result, under its drive's code, with a mark when it changed nothing. Its own id, because Android takes the progress
          * notification down on its own time after the service ends, and would take a result with it.
          */
         internal const val RESULT_ID = 1002
@@ -145,7 +148,7 @@ class FlashNotificationController(private val context: Context, private val driv
     /** Removes this write's notifications: the person is looking at its screen again. */
     fun dismiss() {
         KeepAlive.hide(context, token)
-        notificationManager.cancel(token, RESULT_ID)
+        notificationManager.cancel(unchanged, RESULT_ID)
         if (hasChangedDrive) notificationManager.cancel(drive, RESULT_ID)
     }
 
@@ -157,6 +160,7 @@ class FlashNotificationController(private val context: Context, private val driv
         hasChangedDrive = true
         KeepAlive.claimDrive(token, drive)
         notificationManager.cancel(drive, RESULT_ID)
+        notificationManager.cancel(unchanged, RESULT_ID)
     }
 
     /** [postCompletion], unless something newer has changed the drive: then nothing is posted, and it returns null. */
@@ -181,7 +185,7 @@ class FlashNotificationController(private val context: Context, private val driv
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return false
-        notificationManager.notify(if (hasChangedDrive) drive else token, RESULT_ID, builder.build())
+        notificationManager.notify(if (hasChangedDrive) drive else unchanged, RESULT_ID, builder.build())
         return notificationManager.areNotificationsEnabled() &&
             notificationManager.getNotificationChannel(CHANNEL_ID)?.importance != NotificationManager.IMPORTANCE_NONE
     }

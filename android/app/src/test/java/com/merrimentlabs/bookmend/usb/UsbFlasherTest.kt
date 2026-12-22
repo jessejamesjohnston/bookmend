@@ -289,6 +289,15 @@ class UsbFlasherTest {
     }
 
     @Test
+    fun aPickedFileThatFailsBeforeAnythingWasSentSaysNothingWasWritten() = runTest {
+        val zip = zipOf("image.bin" to image)
+        val drive = drive()
+        val (result, _) = flash(drive, BytesSource(zip.copyOf(1_000), isZip = true))
+        assertEquals(UsbFlasher.Result.WriteError("Couldn't read the image file. Nothing was written to the drive. Choose the file again."), result)
+        assertFalse(drive.isWritten(0))
+    }
+
+    @Test
     fun aPickedZipThatEndsEarlyBlamesTheFileAndOffersTheErase() = runTest {
         val zip = zipOf("image.bin" to image)
         val (result, _) = flash(drive(), BytesSource(zip.copyOf(zip.size / 2), isZip = true))
