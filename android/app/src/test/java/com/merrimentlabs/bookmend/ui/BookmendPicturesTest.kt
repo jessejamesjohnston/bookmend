@@ -49,6 +49,8 @@ class BookmendPicturesTest(@Suppress("unused") private val file: String, private
 
     companion object {
         private val FOLD = Look(PictureWindow.FOLD)
+        /** The least height a write is watched in: its stop button must stay in sight. */
+        private val SHORT = listOf(Look(PictureWindow.PHONE_LANDSCAPE), Look(PictureWindow.PHONE_LANDSCAPE, fontScale = 2f), Look(PictureWindow.SMALLEST))
         private const val MODEL = "Lenovo Chromebook Plus 2-in-1 (14\", 10)"
         private val CATALOG = CatalogParser.chromeOs(PictureCatalog.chromeOs, false)
         private const val IMAGE_BYTES = 4_619_026_944
@@ -106,7 +108,7 @@ class BookmendPicturesTest(@Suppress("unused") private val file: String, private
             },
             Shot("drive", "choose", Look.EVERY + FOLD) { drives(confirming = null) },
             Shot("drive", "confirm", Look.BRIEF + Look(PictureWindow.LAPTOP)) { drives(confirming = "a") },
-            Shot("write", "under-way", Look.EVERY + FOLD) {
+            Shot("write", "under-way", Look.EVERY + FOLD + SHORT) {
                 val state = FlashUiState(stepText = context.getString(R.string.step_writing_usb), progress = 0.42f, secondsLeft = 340)
                 screen { WorkingLayout(state, progress = { state.progress }, onSkipCheck = {}, onStop = {}) }
             },

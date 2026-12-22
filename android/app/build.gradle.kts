@@ -204,12 +204,12 @@ dependencies {
     debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
 
+// Reference pictures of the main screens: compared by the unit tests, redrawn by recordPictures.
+apply(from = rootProject.file("gradle/pictures.gradle.kts"))
+
 // Coverage: everything counts except code marked @CoverageExempt (a thin
 // layer over physical USB, Android 17 APIs Robolectric can't run), each with
 // its reason in the source. The README lists them. CI fails below the bound.
-// Reference pictures of every screen: compared by the unit tests, redrawn by recordPictures.
-apply(from = rootProject.file("gradle/pictures.gradle.kts"))
-
 kover {
     reports {
         filters {

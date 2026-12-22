@@ -9,8 +9,9 @@ All notable changes to Bookmend are recorded here. The format follows
 ### Changed
 
 - While a drive is being written or checked, the percentage is the largest thing on the screen, with
-  the time left under the bar. On a tablet or a laptop it is larger still, so a write that takes
-  minutes can be followed from across the room.
+  the time left under the bar. In a wide window it is larger still, so a write that takes minutes can
+  be followed from across the room. A phone on its side keeps both on one line, above the button that
+  stops the write.
 
 ## [0.1.2] - 2026-12-14
 

@@ -7,6 +7,8 @@ import com.merrimentlabs.bookmend.ui.minButtonHeight
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import com.merrimentlabs.bookmend.util.englishStringResource
 import com.merrimentlabs.bookmend.ui.closeOnEscape
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -67,36 +69,39 @@ internal fun StatusLine(text: String, isFinished: Boolean, bottomGap: Dp = 32.dp
  * A write or check in progress: how far, the time left once it can be
  * estimated, the reminder to keep the drive in, and the one action that
  * fits the phase. A write runs for minutes while the person does something
- * else, so the percentage is the largest thing on the screen and grows with
- * the window: it is read from across the room.
+ * else, so where there is the height the percentage is the largest thing on
+ * the screen and grows with the window: it is read from across the room.
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun WriteProgress(uiState: FlashUiState, progress: () -> Float, backDuringCheck: Boolean, onSkipCheck: () -> Unit, onStop: () -> Unit, stopAnsweredByCheck: Boolean = false) {
-    Text(
-        text = englishStringResource(R.string.flash_progress_percent, (uiState.progress * 100).toInt()),
-        style = percentStyle(),
-        maxLines = 1,
-        modifier = Modifier.padding(bottom = 12.dp)
-    )
+    val percent = englishStringResource(R.string.flash_progress_percent, (uiState.progress * 100).toInt())
+    val timeLeft = uiState.secondsLeft?.let { stringResource(R.string.flash_time_left, formatDuration(it)) }
+        ?: stringResource(R.string.flash_time_estimating)
+    // In a short window (a phone on its side) the height belongs to the button that stops the write:
+    // there the two figures share one line under the bar.
+    val short = isShortWindow()
+    if (!short) Text(percent, style = percentStyle(), maxLines = 1, modifier = Modifier.padding(bottom = 12.dp))
     LinearWavyProgressIndicator(
         progress = progress,
         // The wave settles flat as the write completes, per the Expressive spec.
         amplitude = { p -> if (p >= 1f) 0f else 1f },
         modifier = Modifier.fillMaxWidth()
     )
-    Text(
-        text = uiState.secondsLeft?.let { stringResource(R.string.flash_time_left, formatDuration(it)) }
-            ?: stringResource(R.string.flash_time_estimating),
-        style = MaterialTheme.typography.titleMedium,
-        modifier = Modifier.padding(top = 12.dp)
-    )
+    if (short) {
+        Row(modifier = Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(percent, style = MaterialTheme.typography.bodyMedium)
+            Text(timeLeft, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    } else {
+        Text(timeLeft, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp))
+    }
     Text(
         stringResource(R.string.flash_keep_plugged),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         textAlign = TextAlign.Center,
-        modifier = Modifier.padding(top = 4.dp)
+        modifier = Modifier.padding(top = if (short) 12.dp else 4.dp)
     )
     Spacer(modifier = Modifier.height(24.dp))
     if (uiState.canStop) {
@@ -128,12 +133,11 @@ internal fun WriteProgress(uiState: FlashUiState, progress: () -> Float, backDur
     }
 }
 
-/** The percentage's size: larger in a window with the room, smaller in a phone on its side. */
+/** The percentage's size: larger still in a wide window. */
 @Composable
 private fun percentStyle(): TextStyle {
-    val type = MaterialTheme.typography
-    val base = if (isShortWindow()) type.displayMedium else type.displayLarge
-    if (isShortWindow() || !isWideWindow()) return base
+    val base = MaterialTheme.typography.displayLarge
+    if (!isWideWindow()) return base
     return base.copy(fontSize = base.fontSize * WIDE_PERCENT, lineHeight = base.lineHeight * WIDE_PERCENT)
 }
 
