@@ -34,9 +34,10 @@ write, and what it writes:
   read back and compared with the bytes that were read, so a raw image must also give exactly the
   bytes its file reports, or the write stops; for a file that reports no size, the screen says the
   app can't tell it read all of it.
-- `MainActivity`, which is exported because the launcher, the USB attach intent and Continue On
-  start it. It reads two extras, a device family and a catalog key; the key is only looked up in
-  the filtered catalog, so it cannot name an image of its own. A handoff that arrives while a
+- `MainActivity`, which is exported because the launcher and the USB attach intent start it, and
+  `ArriveActivity`, which is exported because Continue On starts it and which only passes two extras
+  on to `MainActivity`: a device family and a catalog key. The key is only looked up in the filtered
+  catalog, so it cannot name an image of its own. A handoff that arrives while a
   drive is being written is ignored.
 - The USB attach filter, which matches USB mass storage only. Nothing is written until the
   person picks a drive, Android grants access to it, and the erase is confirmed: by a finished

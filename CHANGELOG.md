@@ -4,6 +4,17 @@ All notable changes to Bookmend are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
 `versionName`. Builds made before 0.1.0 were private tests and were not published.
 
+## [0.1.4] - Unreleased
+
+### Fixed
+
+- Continue On (Android 17): a model choice sent to a device where Bookmend was already open also
+  opened Bookmend's page on GitHub in the browser, over the app. Now it opens in Bookmend alone. The
+  page still opens on a device without Bookmend.
+- A choice that arrived while the file picker or a web page was open over Bookmend opened a second
+  Bookmend window, which didn't know about a write running in the first. Now it always arrives in the
+  window that is open, and during a write it is ignored, as before.
+
 ## [0.1.3] - 2026-12-23
 
 ### Added

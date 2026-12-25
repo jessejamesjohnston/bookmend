@@ -129,11 +129,14 @@ class MainActivity : ComponentActivity() {
         )
     }
 
-    /** What travels: the family and the chosen image. Without Bookmend there, the project page opens. */
+    /**
+     * What travels: the family and the chosen image. It arrives through [ArriveActivity], never here
+     * directly. Without Bookmend there, the project page opens.
+     */
     @RequiresApi(HANDOFF_API)
     @CoverageExempt("Android 17 handoff API; Robolectric models up to API 36.")
     override fun onHandoffActivityDataRequested(info: HandoffActivityDataRequestInfo): HandoffActivityData =
-        HandoffActivityData.Builder(ComponentName(this, MainActivity::class.java))
+        HandoffActivityData.Builder(ComponentName(this, ArriveActivity::class.java))
             .setExtras(wizard.handoffExtras())
             .setFallbackUri(Links.REPO.toUri())
             .build()
@@ -141,8 +144,8 @@ class MainActivity : ComponentActivity() {
     /** A handoff arriving mid-write is ignored: taking it would cancel a half-written drive. */
     private fun receiveHandoff(intent: Intent?) {
         if (Route.isBusy(currentRoute)) return
-        val extras = intent?.extras ?: return
-        wizard.restoreHandoff(extras.getString(WizardViewModel.KEY_FAMILY), extras.getString(WizardViewModel.KEY_IMAGE))
+        if (intent == null) return
+        wizard.restoreHandoff(intent.sentText(WizardViewModel.KEY_FAMILY), intent.sentText(WizardViewModel.KEY_IMAGE))
     }
 
     private companion object {

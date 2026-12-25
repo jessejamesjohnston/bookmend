@@ -27,6 +27,23 @@ class ManifestTest {
         }
     }
 
+    /**
+     * Android opens the fallback web page over Bookmend whenever Continue On's target was open
+     * already. So the target must be a window that never is: not the main one, not kept in a task
+     * another start would find, gone as soon as it has passed the choice on.
+     */
+    @Test
+    fun continueOnArrivesThroughAWindowThatIsNeverOpenAlready() {
+        val activities = xml("src/main/AndroidManifest.xml").getElementsByTagName("activity")
+        val arrive = (0 until activities.length).map { activities.item(it) as Element }.single { it.getAttributeNS(android, "name") == ".ArriveActivity" }
+        assertEquals("Continue On can start it", "true", arrive.getAttributeNS(android, "exported"))
+        assertEquals("the default launch mode, a new one each time", "", arrive.getAttributeNS(android, "launchMode"))
+        assertEquals("a task of its own", true to "", arrive.hasAttributeNS(android, "taskAffinity") to arrive.getAttributeNS(android, "taskAffinity"))
+        assertEquals("true", arrive.getAttributeNS(android, "noHistory"))
+        val targets = Regex("HandoffActivityData\\.Builder\\(ComponentName\\(this, (\\w+)::").findAll(File("src/main/java/com/merrimentlabs/bookmend/MainActivity.kt").readText())
+        assertEquals(listOf("ArriveActivity"), targets.map { it.groupValues[1] }.toList())
+    }
+
     @Test
     fun noPermissionTheCodeDoesNotUse() {
         val permissions = xml("src/main/AndroidManifest.xml").getElementsByTagName("uses-permission")

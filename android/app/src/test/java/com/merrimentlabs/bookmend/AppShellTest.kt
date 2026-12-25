@@ -112,6 +112,41 @@ class AppShellTest {
     }
 
     @Test
+    fun aChoiceFromAnotherDeviceIsPassedOnToTheMainWindowAndNothingElseIs() {
+        val sent = Intent(context, ArriveActivity::class.java)
+            .putExtra(WizardViewModel.KEY_FAMILY, "GOOGLEBOOK").putExtra(WizardViewModel.KEY_IMAGE, "https://dl.google.com/q.zip")
+            .putExtra("something else", "x")
+        val arrive = Robolectric.buildActivity(ArriveActivity::class.java, sent).create().get()
+        val onward = shadowOf(arrive).nextStartedActivity
+        assertEquals(MainActivity::class.java.name, onward.component?.className)
+        assertEquals("the window already open takes it, whatever is over it", Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP, onward.flags)
+        assertEquals(setOf(WizardViewModel.KEY_FAMILY, WizardViewModel.KEY_IMAGE), onward.extras!!.keySet())
+        assertEquals("GOOGLEBOOK", onward.getStringExtra(WizardViewModel.KEY_FAMILY))
+        assertEquals("https://dl.google.com/q.zip", onward.getStringExtra(WizardViewModel.KEY_IMAGE))
+        assertEquals("a window without a display must be gone at once", true, arrive.isFinishing)
+    }
+
+    @Test
+    fun extrasThatCannotBeReadAreNoChoiceAndNoCrash() {
+        val hostile = object : Intent() {
+            override fun getStringExtra(name: String?): String? = throw android.os.BadParcelableException("ClassNotFoundException when unmarshalling")
+        }
+        assertEquals(null, hostile.sentText(WizardViewModel.KEY_FAMILY))
+        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        controller.newIntent(hostile)
+        assertEquals(null, androidx.lifecycle.ViewModelProvider(controller.get())[WizardViewModel::class.java].family.value)
+        controller.pause().stop().destroy()
+    }
+
+    @Test
+    fun anArrivalWithNothingInItOnlyOpensTheMainWindow() {
+        val arrive = Robolectric.buildActivity(ArriveActivity::class.java, Intent(context, ArriveActivity::class.java)).create().get()
+        val onward = shadowOf(arrive).nextStartedActivity
+        assertEquals(MainActivity::class.java.name, onward.component?.className)
+        assertEquals(null, onward.extras)
+    }
+
+    @Test
     fun theKeepAliveServiceHoldsTheForeground() {
         KeepAliveService.currentNotification = Notification.Builder(context, "flash").setSmallIcon(R.drawable.ic_notification).build()
         val controller = Robolectric.buildService(KeepAliveService::class.java).create()
