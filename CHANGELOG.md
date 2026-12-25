@@ -8,12 +8,13 @@ All notable changes to Bookmend are recorded here. The format follows
 
 ### Fixed
 
-- Continue On (Android 17): a model choice sent to a device where Bookmend was already open also
-  opened Bookmend's page on GitHub in the browser, over the app. Now it opens in Bookmend alone. The
-  page still opens on a device without Bookmend.
-- A choice that arrived while the file picker or a web page was open over Bookmend opened a second
-  Bookmend window, which didn't know about a write running in the first. Now it always arrives in the
-  window that is open, and during a write it is ignored, as before.
+- Continue On (Android 17): sending your model choice to a device where Bookmend was already open also
+  opened Bookmend's GitHub page in the browser, on top of the app. Now only Bookmend opens, on that
+  choice. A device without Bookmend still gets the page.
+- If the file picker or a web page was open over Bookmend when a choice arrived, a second Bookmend
+  window opened, which didn't know about a drive being written in the first. Now the choice goes to
+  the window that is already open, and the picker or page closes. During a write the choice is
+  ignored, as before.
 
 ## [0.1.3] - 2026-12-23
 
