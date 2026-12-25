@@ -2,7 +2,6 @@ package com.merrimentlabs.bookmend
 
 import android.app.Activity
 import android.content.Intent
-import android.os.BadParcelableException
 import android.os.Bundle
 import android.util.Log
 import com.merrimentlabs.bookmend.ui.WizardViewModel
@@ -33,10 +32,11 @@ class ArriveActivity : Activity() {
 /**
  * The text another app or device sent as [key], or null. Up to Android 12, one extra of a class this
  * app doesn't have makes reading any of them throw, which must not end the app, or a write with it.
+ * It throws a BadParcelableException or, for a Serializable, a plain RuntimeException.
  */
 internal fun Intent.sentText(key: String): String? = try {
     getStringExtra(key)
-} catch (e: BadParcelableException) {
+} catch (e: RuntimeException) {
     Log.w("Bookmend", "extras that can't be read", e)
     null
 }

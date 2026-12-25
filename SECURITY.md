@@ -36,9 +36,9 @@ write, and what it writes:
   app can't tell it read all of it.
 - `MainActivity`, which is exported because the launcher and the USB attach intent start it, and
   `ArriveActivity`, which is exported because Continue On starts it and which only passes two extras
-  on to `MainActivity`: a device family and a catalog key. The key is only looked up in the filtered
-  catalog, so it cannot name an image of its own. A handoff that arrives while a
-  drive is being written is ignored.
+  on to `MainActivity`: a device family and a catalog key. `MainActivity` reads the same two from
+  any app that starts it. The key is only looked up in the filtered catalog, so it cannot name an
+  image of its own. A handoff that arrives while a drive is being written is ignored.
 - The USB attach filter, which matches USB mass storage only. Nothing is written until the
   person picks a drive, Android grants access to it, and the erase is confirmed: by a finished
   hold, or, when a setting that changes how touch works is on, by a button and then a dialog

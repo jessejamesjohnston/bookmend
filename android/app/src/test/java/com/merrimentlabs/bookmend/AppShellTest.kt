@@ -128,14 +128,17 @@ class AppShellTest {
 
     @Test
     fun extrasThatCannotBeReadAreNoChoiceAndNoCrash() {
-        val hostile = object : Intent() {
-            override fun getStringExtra(name: String?): String? = throw android.os.BadParcelableException("ClassNotFoundException when unmarshalling")
+        // A Parcelable and a Serializable of a class this app doesn't have.
+        for (thrown in listOf(android.os.BadParcelableException("unmarshalling"), RuntimeException("reading a Serializable object"))) {
+            val hostile = object : Intent() {
+                override fun getStringExtra(name: String?): String? = throw thrown
+            }
+            assertEquals(null, hostile.sentText(WizardViewModel.KEY_FAMILY))
+            val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+            controller.newIntent(hostile)
+            assertEquals(null, androidx.lifecycle.ViewModelProvider(controller.get())[WizardViewModel::class.java].family.value)
+            controller.pause().stop().destroy()
         }
-        assertEquals(null, hostile.sentText(WizardViewModel.KEY_FAMILY))
-        val controller = Robolectric.buildActivity(MainActivity::class.java).setup()
-        controller.newIntent(hostile)
-        assertEquals(null, androidx.lifecycle.ViewModelProvider(controller.get())[WizardViewModel::class.java].family.value)
-        controller.pause().stop().destroy()
     }
 
     @Test
