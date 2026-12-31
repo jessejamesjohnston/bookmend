@@ -100,7 +100,8 @@ fun MessageBar(message: BarMessage?, onDismiss: () -> Unit, modifier: Modifier =
             Text(message.text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(vertical = 12.dp))
             if (message.actionLabel != null && message.onAction != null) {
                 TextButton(
-                    onClick = { message.onAction.invoke(); close() },
+                    // Closed first, so a message the action shows stays up.
+                    onClick = { close(); message.onAction.invoke() },
                     modifier = first.minButtonHeight().focusRing(CircleShape)
                 ) {
                     Text(message.actionLabel, color = MaterialTheme.colorScheme.inversePrimary)

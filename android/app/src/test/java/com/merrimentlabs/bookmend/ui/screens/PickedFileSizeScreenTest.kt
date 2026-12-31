@@ -65,7 +65,7 @@ class PickedFileSizeScreenTest {
         val state = finish("content://sized.test/document/1")
 
         assertTrue(state.hasError)
-        assertEquals("Couldn't read the whole image file. It ended before its full size, so the drive may be partly written. Erase the drive, then choose the file again.", state.stepText)
+        assertEquals("The image file ended early. Erase the drive, then choose the file again.", state.stepText)
         assertTrue("the erase it names is offered", state.offersErase)
         assertFalse(state.canRetry)
     }
@@ -97,7 +97,7 @@ class PickedFileSizeScreenTest {
     }
 
     private val cutShortUnplugged =
-        "Couldn't read the whole image file. It ended before its full size. The drive was unplugged, so it may be partly written. Plug it in and erase it, then choose the file again."
+        "The image file ended early, and the drive was unplugged. Erase it, then start again."
 
     @Test
     fun aFileCutShortOnADriveUnpluggedBeforeTheEndSaysPlugItInAndErase() {
@@ -120,7 +120,7 @@ class PickedFileSizeScreenTest {
     @Test
     fun aFileTooLongOnADriveUnpluggedBeforeTheEndSaysPlugItInAndErase() {
         val (state, _) = fileError("long1.test", 500_000, image, unplugBeforeTheEnd = true)
-        assertEquals("Couldn't use the image file. It's longer than its reported size. The drive was unplugged, so it may be partly written. Plug it in and erase it, then choose the file again.", state.stepText)
+        assertEquals("The image file was too long, and the drive was unplugged. Erase it, then start again.", state.stepText)
         assertTrue(state.offersErase)
         assertFalse(state.needsNewDrive)
     }
@@ -135,7 +135,7 @@ class PickedFileSizeScreenTest {
         val state = finish(uri.toString())
 
         assertFalse(state.stepText, state.hasError)
-        assertEquals("Everything Bookmend read from the image file is on the drive. The file didn't report its size, so Bookmend can't tell it read all of it.", state.stepText)
+        assertEquals("Everything Bookmend read from the image file is on the drive. The file didn't report its size, so Bookmend can't tell it's all there.", state.stepText)
         assertFalse("the chip says only what was read matches", state.sizeKnown)
     }
 }

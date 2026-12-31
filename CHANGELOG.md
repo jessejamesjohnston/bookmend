@@ -4,6 +4,15 @@ All notable changes to Bookmend are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
 `versionName`. Builds made before 0.1.0 were private tests and were not published.
 
+## [Unreleased]
+
+### Changed
+
+- Messages, settings and help lines are shorter and plainer. Nothing they describe has changed.
+- The recovery keys for a Chromebook tablet have a line of their own.
+- With no email app on the device, Contact copies the address and says so. With no browser, a link says which page
+  it couldn't open.
+
 ## [0.1.4] - 2026-12-26
 
 ### Fixed

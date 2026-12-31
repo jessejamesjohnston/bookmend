@@ -313,14 +313,14 @@ class ScreensTest {
         show { DrivePicker(listOf(drive), null, null, true, "c", false, {}, {}, {}, {}) }
         compose.onNodeWithText("Hold to erase").assertExists()
         compose.onNodeWithText("Hold to erase and write").assertDoesNotExist()
-        compose.onNodeWithText("Everything on this drive will be erased. Nothing is written to it.").assertExists()
+        compose.onNodeWithText("This erases everything on the drive and writes nothing to it").assertExists()
     }
 
     @Test
     fun theSheetForAnImageFileSaysWhatReplacesTheDrive() {
         val drive = DriveItem("c", "Samsung BAR", DriveCheck.Done(DriveSize.Known(64_000_000_000)))
         show { DrivePicker(listOf(drive), null, null, false, "c", false, {}, {}, {}, {}) }
-        compose.onNodeWithText("Everything on this drive will be erased and replaced with the image file").assertExists()
+        compose.onNodeWithText("This erases everything on the drive and writes the image file").assertExists()
     }
 
     @Test
@@ -350,8 +350,8 @@ class ScreensTest {
     fun theWelcomeDoesNotPromiseOneDriveSizeForEveryChromebook() {
         // Measured from Google's catalogs: most images fit 8 GB, ChromeOS Flex and a few models need 16, Googlebooks 32.
         val line = s(R.string.welcome_need_drive)
-        assertTrue(line, "16" in line && "32" in line)
-        assertTrue(line, !line.contains("8 GB or more for a Chromebook"))
+        // "Most" is the promise; the model page says the exact size.
+        assertTrue(line, "Most Chromebooks" in line && "32" in line)
     }
 
     @Test
@@ -440,6 +440,8 @@ class ScreensTest {
         compose.onNodeWithText(s(R.string.flash_verified_chip)).assertIsDisplayed()
         compose.onNodeWithText(s(R.string.guide_keys_googlebook)).assertIsDisplayed()
         compose.onNodeWithText(s(R.string.guide_keys_chromebook)).assertExists()
+        // Only a Chromebook guide has the tablet line (one match, though both guides show).
+        compose.onNodeWithText(s(R.string.guide_keys_tablet)).assertExists()
     }
 
     @Test

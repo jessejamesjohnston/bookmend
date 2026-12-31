@@ -27,17 +27,18 @@ object ExternalLinks {
 
     private const val FEATURE_PC = "android.hardware.type.pc"
 
-    /** Opens [url] as this device's kind calls for; with nothing installed that opens web links, does nothing. */
-    fun open(context: Context, url: String) {
+    /** Opens [url] as this device's kind calls for; false when nothing installed opens web links, so the caller can say so. */
+    fun open(context: Context, url: String): Boolean {
         val uri = url.toUri()
-        try {
+        return try {
             if (!isLaptop(context) && CustomTabsClient.getPackageName(context, emptyList()) != null) {
                 CustomTabsIntent.Builder().build().apply { intent.addNewTaskIfNeeded(context) }.launchUrl(context, uri)
             } else {
                 context.startActivity(Intent(Intent.ACTION_VIEW, uri).addNewTaskIfNeeded(context))
             }
+            true
         } catch (e: ActivityNotFoundException) {
-            // Nothing on the device opens web links: there is nothing to open, and nothing else to do.
+            false
         }
     }
 

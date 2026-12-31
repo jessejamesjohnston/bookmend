@@ -54,6 +54,9 @@ fun VerificationChip(verification: UsbFlasher.Verification, sizeKnown: Boolean =
     }
 }
 
+/** Where the recovery keys come in [AfterFlashGuide]'s steps, counted from 0. */
+private const val KEYS_STEP = 2
+
 /**
  * What to do with the drive, in order, with the right recovery keys for the
  * family. Steps follow Google's public help pages for each.
@@ -77,6 +80,7 @@ fun AfterFlashGuide(family: DeviceFamily, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() }
             )
+            val tabletKeys = if (family == DeviceFamily.GOOGLEBOOK) null else stringResource(R.string.guide_keys_tablet)
             steps.forEachIndexed { i, step ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Box(
@@ -85,7 +89,11 @@ fun AfterFlashGuide(family: DeviceFamily, modifier: Modifier = Modifier) {
                     ) {
                         Text("${i + 1}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
-                    Text(step, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(step, style = MaterialTheme.typography.bodyMedium)
+                        // A tablet has no Esc or Refresh: its own keys, under the same step.
+                        if (i == KEYS_STEP && tabletKeys != null) Text(tabletKeys, style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Top) {

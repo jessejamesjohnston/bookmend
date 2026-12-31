@@ -61,7 +61,7 @@ class TrueWordsTest {
         // An error says what happened in the person's terms, then what to do.
         for (id in listOf(R.string.error_not_recovery_image, R.string.error_image_too_small, R.string.error_invalid_zip)) {
             val line = s(id)
-            assertTrue(line, line.startsWith("Can't") || line.startsWith("Couldn't"))
+            assertTrue(line, listOf("isn't a recovery image", "too small", "Couldn't find").any { it in line })
             assertTrue(line, "Choose" in line)
         }
     }

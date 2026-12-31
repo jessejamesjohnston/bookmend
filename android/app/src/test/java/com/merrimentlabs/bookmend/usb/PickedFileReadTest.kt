@@ -40,10 +40,10 @@ class PickedFileReadTest {
     private val image = diskImage(1_000_000)
 
     private val readWords =
-        "Couldn't read the image file, so the drive may be partly written. Erase the drive, then choose the file again."
+        "Couldn't read the image file partway through. Erase the drive, then choose the file again."
 
     private val readWordsUnplugged =
-        "Couldn't read the image file. The drive was unplugged, so it may be partly written. Plug it in and erase it, then choose the file again."
+        "Couldn't read the image file, and the drive was unplugged. Erase it, then start again."
 
     private fun flash(uri: String): UsbFlasher.Result = runBlocking {
         UsbFlasher(context, FakeDriveConnector(FakeMassStorage(65_536))).flashImageToUsb(WriteGrant(device), ImageToWrite.LocalFile(uri), {}, {})

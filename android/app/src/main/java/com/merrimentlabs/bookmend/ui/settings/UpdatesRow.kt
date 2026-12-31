@@ -146,7 +146,10 @@ internal fun UpdatesRow(version: String, onAnswer: (BarMessage) -> Unit, order: 
                     when (result) {
                         is UpdateCheckResult.Available -> BarMessage(
                             resources.getString(R.string.update_available, result.version), viewRelease,
-                            onAction = { ExternalLinks.open(context, UpdateChecker.RELEASES_PAGE) }
+                            onAction = {
+                                val page = UpdateChecker.RELEASES_PAGE
+                                if (!ExternalLinks.open(context, page)) onAnswer(BarMessage(resources.getString(R.string.about_no_browser, page)))
+                            }
                         )
                         UpdateCheckResult.UpToDate -> BarMessage(resources.getString(R.string.update_latest))
                         UpdateCheckResult.NoRelease -> BarMessage(resources.getString(R.string.update_no_release))

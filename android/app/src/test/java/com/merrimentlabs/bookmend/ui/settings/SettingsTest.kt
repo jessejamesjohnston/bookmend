@@ -162,6 +162,14 @@ class SettingsTest {
     }
 
     @Test
+    fun withNoBrowserTheBarNamesThePage() {
+        openSettings()
+        shadowOf(app).checkActivities(true)
+        row("Help").performScrollTo().performClick()
+        compose.onNodeWithText("No browser on this device can open https://merrimentlabs.com/support/bookmend").assertExists()
+    }
+
+    @Test
     fun theSectionLabelRowsAndCopyrightUseTheHouseType() {
         openSettings()
         val label = style(s(R.string.about_section))

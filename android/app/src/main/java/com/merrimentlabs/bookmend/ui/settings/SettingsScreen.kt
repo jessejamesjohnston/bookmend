@@ -37,10 +37,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
@@ -53,10 +52,12 @@ import androidx.compose.ui.unit.dp
 fun SettingsScreen(onLicenses: () -> Unit) {
     val context = LocalContext.current
     val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
-    fun open(url: String) = ExternalLinks.open(context, url)
-    var copied by remember { mutableStateOf(false) }
-    // The bottom message bar: the answer of a check for updates, one at a time.
+    val resources = LocalResources.current
+    // The bottom message bar: the answer of a check for updates, or a page or an email nothing here opens, one at a time.
     var message by remember { mutableStateOf<BarMessage?>(null) }
+    fun open(url: String) {
+        if (!ExternalLinks.open(context, url)) message = BarMessage(resources.getString(R.string.about_no_browser, url))
+    }
     // The bar's buttons come right after the updates row in the keyboard's order.
     val order = remember { BarFocusOrder() }
     SettingsFrame(stringResource(R.string.settings_title), bar = { MessageBar(message, onDismiss = { message = null }, order = order) }, barShowing = message != null) {
@@ -80,15 +81,7 @@ fun SettingsScreen(onLicenses: () -> Unit) {
             RowDivider()
             val subject = stringResource(R.string.about_header, version)
             SettingsRow(Icons.Outlined.MailOutline, stringResource(R.string.about_contact), Links.CONTACT, RowGoes.EMAIL) {
-                copied = !ExternalLinks.email(context, Links.CONTACT, subject)
-            }
-            if (copied) {
-                Text(
-                    stringResource(R.string.about_contact_copied),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 56.dp, end = 16.dp, bottom = 10.dp).semantics { liveRegion = LiveRegionMode.Polite }
-                )
+                if (!ExternalLinks.email(context, Links.CONTACT, subject)) message = BarMessage(resources.getString(R.string.about_contact_copied))
             }
         }
         FinePrint(stringResource(R.string.about_copyright))

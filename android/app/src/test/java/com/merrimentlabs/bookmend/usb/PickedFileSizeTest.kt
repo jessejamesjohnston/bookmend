@@ -63,7 +63,7 @@ class PickedFileSizeTest {
     }
 
     private val cutShortWords =
-        "Couldn't read the whole image file. It ended before its full size, so the drive may be partly written. Erase the drive, then choose the file again."
+        "The image file ended early. Erase the drive, then choose the file again."
 
     @Test
     fun aRawPickedFileThatEndsBeforeItsReportedSizeIsNeverASuccess() {
@@ -72,7 +72,7 @@ class PickedFileSizeTest {
         assertTrue("a file cut short is never a success: $result", result !is UsbFlasher.Result.Success)
         assertEquals(cutShortWords, (result as UsbFlasher.Result.WriteError).message)
         assertEquals(
-            "Couldn't read the whole image file. It ended before its full size. The drive was unplugged, so it may be partly written. Plug it in and erase it, then choose the file again.",
+            "The image file ended early, and the drive was unplugged. Erase it, then start again.",
             result.wordsIfUnplugged
         )
     }
@@ -82,7 +82,7 @@ class PickedFileSizeTest {
         val (result, _) = flash(image, reported = 500_000)
         assertTrue("a file that doesn't match its size is never a success: $result", result !is UsbFlasher.Result.Success)
         assertEquals(
-            "Couldn't use the image file. It's longer than its reported size, so the drive may be partly written. Erase the drive, then choose the file again.",
+            "The image file is longer than it reported. Erase the drive, then choose the file again.",
             (result as UsbFlasher.Result.WriteError).message
         )
     }

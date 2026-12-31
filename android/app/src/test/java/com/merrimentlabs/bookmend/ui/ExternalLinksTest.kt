@@ -82,11 +82,11 @@ class ExternalLinksTest {
     }
 
     @Test
-    fun withNothingToOpenALinkDoesNothingAndNeverCrashes() {
+    fun withNothingToOpenALinkTheCallerIsToldAndNothingCrashes() {
         laptop(false)
         // With nothing installed to open it, starting the link throws, as on a real device.
         shadowOf(app).checkActivities(true)
-        ExternalLinks.open(app, url)
+        assertFalse(ExternalLinks.open(app, url))
         assertNull(shadowOf(app).nextStartedActivity)
     }
 }

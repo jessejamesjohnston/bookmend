@@ -69,7 +69,7 @@ class StopEraseWordsTest {
                 case.unplugged || case.failure == EraseFailure.UNPLUGGED -> assertTrue(words, words.startsWith("The drive was unplugged"))
                 case.failure == EraseFailure.FLUSH -> assertTrue(words, words.contains("error while saving the erase"))
                 case.failure == EraseFailure.DIFFERENT_DRIVE -> assertTrue(words, words.contains("isn't the one you chose") && !words.contains("The drive may"))
-                case.failure == EraseFailure.SIZE_UNREAD -> assertTrue(words, words.contains("couldn't read the size") && !words.contains("The drive may"))
+                case.failure == EraseFailure.SIZE_UNREAD -> assertTrue(words, words.contains("size couldn't be read") && !words.contains("The drive may"))
                 else -> assertTrue(words, words.contains("write-protected, busy, or unplugged"))
             }
         }
@@ -95,8 +95,8 @@ class StopEraseWordsTest {
             words(EraseFailure.DIFFERENT_DRIVE, true, false, true) to StopEraseOutcome("The drive was unplugged, and the erase after the stop didn't finish. The drive may be partly written. Plug it in and erase it.", true),
             words(EraseFailure.DIFFERENT_DRIVE, true, false, false) to StopEraseOutcome("Couldn't erase the drive after the stop. The drive at that port isn't the one you chose. The drive you chose may be partly written. Plug in the drive you chose and erase it.", true),
             words(EraseFailure.DIFFERENT_DRIVE, false, false, false) to StopEraseOutcome("Couldn't erase the drive after the stop. The drive at that port isn't the one you chose. Nothing was written to the drive you chose.", false),
-            words(EraseFailure.SIZE_UNREAD, true, false, false) to StopEraseOutcome("Couldn't erase the drive after the stop. Bookmend couldn't read the size of the drive at that port, so it can't tell it's the one you chose. The drive you chose may be partly written. Plug in the drive you chose and erase it.", true),
-            words(EraseFailure.SIZE_UNREAD, false, false, false) to StopEraseOutcome("Couldn't erase the drive after the stop. Bookmend couldn't read the size of the drive at that port, so it can't tell it's the one you chose. Nothing was written to the drive you chose.", false),
+            words(EraseFailure.SIZE_UNREAD, true, false, false) to StopEraseOutcome("Couldn't erase the drive after the stop. Its size couldn't be read, so it may not be the drive you chose. The drive you chose may be partly written. Plug in the drive you chose and erase it.", true),
+            words(EraseFailure.SIZE_UNREAD, false, false, false) to StopEraseOutcome("Couldn't erase the drive after the stop. Its size couldn't be read, so it may not be the drive you chose. Nothing was written to the drive you chose.", false),
         )
         for ((actual, expected) in rows) assertEquals(expected, actual)
     }

@@ -214,7 +214,7 @@ class UsbFlasherTest {
     }.exceptionOrNull()
 
     private val partWritten = "The drive may be partly written. Erase it before using it."
-    private val partWrittenUnplugged = "The drive was unplugged, so it may be partly written. Plug it in and erase it before using it."
+    private val partWrittenUnplugged = "The drive was unplugged and may be partly written. Erase it before using it."
     private val damaged = "Couldn't use the download. It arrived incomplete or damaged. Try again."
 
     /** A download that breaks once some of the image is on the drive: [why], what the drive may hold, and the erase. */

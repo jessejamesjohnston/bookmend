@@ -20,7 +20,7 @@
     <string name="welcome_title">Make a recovery drive for a Chromebook or Googlebook</string>
     <string name="welcome_body">Bookmend makes a recovery drive from Google\'s official images, right on this device. No other computer needed.</string>
     <string name="welcome_need_title">What you\'ll need</string>
-    <string name="welcome_need_drive">A USB drive you can erase. 8\u00A0GB is enough for most Chromebooks, some need 16 or 32\u00A0GB, and Googlebooks need 32\u00A0GB. Bookmend shows the size for yours.</string>
+    <string name="welcome_need_drive">A USB drive you can erase. Most Chromebooks need 8\u00A0GB, and Googlebooks need 32\u00A0GB.</string>
     <string name="welcome_need_adapter">A USB-C adapter, if the drive doesn\'t plug into this device</string>
     <string name="welcome_need_network">An internet connection for a download of up to 8\u00A0GB</string>
     <string name="welcome_start">Get started</string>
@@ -48,10 +48,10 @@
     <string name="models_title_googlebook">Choose your Googlebook</string>
     <string name="models_search">Search models</string>
     <string name="models_none_found">No models match your search</string>
-    <string name="models_googlebook_note">Google adds Googlebooks to its recovery catalog as they ship. If yours isn\'t here yet, Google\'s recovery tool can\'t make a drive for it either.</string>
+    <string name="models_googlebook_note">Google adds Googlebooks as they ship. If yours is missing, Google\'s own tool can\'t make a drive either.</string>
     <string name="models_pick_prompt">Pick a model to see its recovery images</string>
     <string name="models_loading">Getting Google\'s recovery catalog</string>
-    <string name="models_unavailable_title">Can\'t reach Google\'s catalog</string>
+    <string name="models_unavailable_title">Couldn\'t reach Google\'s catalog</string>
     <string name="models_unavailable_body">Check your connection and try again</string>
     <string name="models_flex_label">ChromeOS Flex</string>
     <string name="models_channel_title">Choose a version</string>
@@ -67,7 +67,7 @@
     <string name="models_size_line">%1$s download · needs a drive of %2$s or more</string>
     <string name="models_size_line_unknown">Needs a drive of %1$s or more</string>
     <string name="models_select_version">Use this version</string>
-    <string name="models_no_checksum">Google didn\'t publish a checksum for this version, so Bookmend can\'t check the download. Choose another version.</string>
+    <string name="models_no_checksum">Google published no checksum for this version, so Bookmend can\'t check it. Choose another version.</string>
 
     <!-- Drive -->
     <string name="drive_title">Plug in a USB drive</string>
@@ -84,9 +84,9 @@
     <string name="drive_size_unread">Couldn\'t read its size. Select it to try again.</string>
     <string name="drive_asking_access">Asking Android for access, to read its size</string>
     <string name="drive_confirm_title">Erase %1$s?</string>
-    <string name="drive_confirm_body">Everything on this drive will be erased and replaced with the recovery image for %1$s</string>
-    <string name="drive_confirm_body_file">Everything on this drive will be erased and replaced with the image file</string>
-    <string name="drive_confirm_body_erase">Everything on this drive will be erased. Nothing is written to it.</string>
+    <string name="drive_confirm_body">This erases everything on the drive and writes the recovery image for %1$s</string>
+    <string name="drive_confirm_body_file">This erases everything on the drive and writes the image file</string>
+    <string name="drive_confirm_body_erase">This erases everything on the drive and writes nothing to it</string>
     <string name="drive_confirm_hold">Hold to erase and write</string>
     <string name="drive_confirm_hold_erase">Hold to erase</string>
     <string name="drive_confirm_holding">Holding…</string>
@@ -94,7 +94,7 @@
     <string name="drive_confirm_action_erase">Erase</string>
     <string name="drive_confirm_dialog_body">Everything on %1$s will be erased. This can\'t be undone.</string>
     <string name="drive_cancel">Cancel</string>
-    <string name="drive_confirm_notifications">Next, Android asks whether Bookmend may show notifications, so you can follow the write from other apps</string>
+    <string name="drive_confirm_notifications">Bookmend shows progress in a notification. Allow notifications to follow the write from other apps.</string>
     <string name="permission_required_title">Permission needed</string>
     <string name="permission_denied_usb">Bookmend needs permission to use the USB drive. Unplug it, plug it back in, and allow access.</string>
 
@@ -110,28 +110,28 @@
     <string name="step_reconnecting">Reconnecting where the download left off…</string>
 
     <!-- Flash errors (UsbFlasher) -->
-    <string name="error_not_recovery_image">Can\'t use that file. Choose a recovery image (.bin), or the recovery .zip that holds one.</string>
-    <string name="error_image_too_small">Can\'t use that file. It\'s smaller than a recovery image, which is at least 1\u00A0GB. Choose the recovery .zip or .bin instead.</string>
-    <string name="error_file_read_unplugged">Couldn\'t read the image file. The drive was unplugged, so it may be partly written. Plug it in and erase it, then choose the file again.</string>
-    <string name="error_file_short_unplugged">Couldn\'t read the whole image file. It ended before its full size. The drive was unplugged, so it may be partly written. Plug it in and erase it, then choose the file again.</string>
-    <string name="error_file_long_unplugged">Couldn\'t use the image file. It\'s longer than its reported size. The drive was unplugged, so it may be partly written. Plug it in and erase it, then choose the file again.</string>
-    <string name="error_file_read">Couldn\'t read the image file, so the drive may be partly written. Erase the drive, then choose the file again.</string>
-    <string name="error_file_short">Couldn\'t read the whole image file. It ended before its full size, so the drive may be partly written. Erase the drive, then choose the file again.</string>
-    <string name="error_file_long">Couldn\'t use the image file. It\'s longer than its reported size, so the drive may be partly written. Erase the drive, then choose the file again.</string>
+    <string name="error_not_recovery_image">That file isn\'t a recovery image. Choose a .bin, or the recovery .zip that holds one.</string>
+    <string name="error_image_too_small">That file is too small for a recovery image. Choose the recovery .zip or .bin.</string>
+    <string name="error_file_read_unplugged">Couldn\'t read the image file, and the drive was unplugged. Erase it, then start again.</string>
+    <string name="error_file_short_unplugged">The image file ended early, and the drive was unplugged. Erase it, then start again.</string>
+    <string name="error_file_long_unplugged">The image file was too long, and the drive was unplugged. Erase it, then start again.</string>
+    <string name="error_file_read">Couldn\'t read the image file partway through. Erase the drive, then choose the file again.</string>
+    <string name="error_file_short">The image file ended early. Erase the drive, then choose the file again.</string>
+    <string name="error_file_long">The image file is longer than it reported. Erase the drive, then choose the file again.</string>
     <string name="error_file_unwritten">Couldn\'t read the image file. Nothing was written to the drive. Choose the file again.</string>
-    <string name="flash_file_size_unknown">The file didn\'t report its size, so Bookmend can\'t tell it read all of it</string>
+    <string name="flash_file_size_unknown">The file didn\'t report its size, so Bookmend can\'t tell it\'s all there</string>
     <string name="flash_checked_read_chip">Every byte read matches the drive</string>
     <string name="error_open_local">Couldn\'t open the image file. It may have been moved or deleted.</string>
     <string name="error_http_server">Couldn\'t download the recovery image from Google. Try again in a few minutes.</string>
-    <string name="error_invalid_zip">Can\'t use that .zip. Bookmend didn\'t find a recovery image (.bin) at its start. Choose the recovery .zip Google\'s recovery tool downloads.</string>
+    <string name="error_invalid_zip">Couldn\'t find a recovery image in that .zip. Choose the one Google\'s recovery tool downloads.</string>
     <string name="error_usb_permission">Android didn\'t allow access to the drive. Unplug it, plug it back in, and allow access.</string>
     <string name="error_not_mass_storage">That isn\'t a USB storage drive</string>
     <string name="error_claim_interface">Couldn\'t open the drive. Another app may be using it.</string>
-    <string name="error_drive_uas_held">Can\'t use this drive on this device. It didn\'t answer Bookmend, which happens with some fast drives. Use another drive. A plain USB flash drive is the surest choice.</string>
-    <string name="error_drive_no_answer">Couldn\'t use the drive because it didn\'t answer. Unplug it, plug it back in, and select it again. If it still doesn\'t answer, try another USB port.</string>
+    <string name="error_drive_uas_held">This drive doesn\'t work with this device. Try another one, like a plain USB flash drive.</string>
+    <string name="error_drive_no_answer">The drive didn\'t answer. Unplug it and plug it in again, or try another USB port.</string>
     <string name="error_hardware_write">The drive stopped accepting data. It may be faulty or write-protected. Try another drive.</string>
     <string name="error_drive_too_small">This drive is too small for the image. Use a bigger drive.</string>
-    <string name="error_verification_failed">The drive didn\'t read back what was written, so it can\'t be trusted. Try again, or choose another drive.</string>
+    <string name="error_verification_failed">What\'s on the drive doesn\'t match what was written. Try again, or use another drive.</string>
     <string name="error_authenticity_failed">The download didn\'t match Google\'s published checksum, so it may be damaged. Try again.</string>
     <!-- After a stop whose erase didn't finish: the screen joins a reason, what the drive may hold and, when the erase is offered, what to do (StopEraseWords). -->
     <string name="stop_erase_couldnt">Couldn\'t erase the drive after the stop</string>
@@ -139,7 +139,7 @@
     <string name="stop_erase_why_flush">It reported an error while saving the erase, so it may be faulty</string>
     <string name="stop_erase_why_sector">It uses a sector size Bookmend can\'t write, so erasing it again won\'t work</string>
     <string name="stop_erase_why_other_drive">The drive at that port isn\'t the one you chose</string>
-    <string name="stop_erase_why_size_unread">Bookmend couldn\'t read the size of the drive at that port, so it can\'t tell it\'s the one you chose</string>
+    <string name="stop_erase_why_size_unread">Its size couldn\'t be read, so it may not be the drive you chose</string>
     <string name="stop_erase_unplugged">The drive was unplugged, and the erase after the stop didn\'t finish</string>
     <string name="stop_erase_partly_written">The drive may be partly written</string>
     <string name="stop_erase_partly_written_chosen">The drive you chose may be partly written</string>
@@ -152,24 +152,24 @@
     <string name="stop_erase_plug_in_chosen">Plug in the drive you chose and erase it</string>
     <string name="error_erase_failed">Couldn\'t erase the drive. It may be write-protected, busy, or unplugged.</string>
     <string name="error_write_failed">Couldn\'t write the drive. Try again, or use another drive.</string>
-    <string name="error_download_no_image">Couldn\'t find a recovery image in Google\'s download. Try again in a few minutes, or choose another version.</string>
-    <string name="error_drive_unplugged">The drive was unplugged, so it may be partly written. Plug it in and choose it again.</string>
+    <string name="error_download_no_image">Couldn\'t find a recovery image in Google\'s download. Try again later, or choose another version.</string>
+    <string name="error_drive_unplugged">The drive was unplugged and may be partly written. Plug it in and choose it again.</string>
     <string name="error_drive_unplugged_unwritten">The drive was unplugged. Plug it in and choose it again.</string>
-    <string name="error_drive_size_unread">Couldn\'t read the drive\'s size, so Bookmend can\'t tell it\'s the drive you chose. Choose the drive again.</string>
+    <string name="error_drive_size_unread">Couldn\'t read the drive\'s size, so it may not be yours. Choose the drive again.</string>
     <string name="error_authenticity_failed_no_retry">The download didn\'t match Google\'s published checksum, so it may be damaged</string>
-    <string name="error_drive_sector_size">Can\'t use this drive. It uses a sector size recovery images can\'t use, so it couldn\'t start a Chromebook or Googlebook. Try another drive.</string>
-    <string name="error_flush_failed">The drive reported an error while saving the end of the write, so it may be faulty. Try another drive.</string>
-    <string name="error_erase_flush_failed">The drive reported an error while saving the erase, so it may be faulty. Try another drive.</string>
+    <string name="error_drive_sector_size">This drive can\'t start a Chromebook or Googlebook because of its sector size. Try another drive.</string>
+    <string name="error_flush_failed">The drive had an error finishing the write, so it may be faulty. Try another drive.</string>
+    <string name="error_erase_flush_failed">The drive had an error finishing the erase, so it may be faulty. Try another drive.</string>
     <string name="step_finishing_write">Finishing the write…</string>
     <string name="flash_saved_unconfirmed">The drive didn\'t confirm it finished saving. Wait a few seconds before you unplug it.</string>
-    <string name="erase_success_detail_unconfirmed">It reads back as empty, but the drive didn\'t confirm it finished saving. Wait a few seconds before you unplug it.</string>
-    <string name="error_drive_changed">Couldn\'t use the drive at that port: it isn\'t the one you chose. Choose the drive again.</string>
-    <string name="error_off_host">Couldn\'t download the recovery image. Google\'s server sent it somewhere other than dl.google.com, so Bookmend stopped. Try again later.</string>
+    <string name="erase_success_detail_unconfirmed">The drive reads as empty but may still be saving. Wait a few seconds before unplugging it.</string>
+    <string name="error_drive_changed">The drive at that port isn\'t the one you chose. Choose the drive again.</string>
+    <string name="error_off_host">Couldn\'t download the recovery image because Google\'s server sent it elsewhere. Try again later.</string>
     <string name="error_no_connection">Couldn\'t reach Google\'s download server. Check your connection and try again.</string>
     <string name="error_download_damaged">Couldn\'t use the download. It arrived incomplete or damaged. Try again.</string>
     <!-- After a broken download, once some of the image is on the drive. -->
     <string name="error_part_written">The drive may be partly written. Erase it before using it.</string>
-    <string name="error_part_written_unplugged">The drive was unplugged, so it may be partly written. Plug it in and erase it before using it.</string>
+    <string name="error_part_written_unplugged">The drive was unplugged and may be partly written. Erase it before using it.</string>
     <string name="error_download_lost">The download kept dropping. Check your connection and try again.</string>
 
     <!-- Flash screen -->
@@ -181,7 +181,7 @@
     <string name="flash_success_checksum_only">Your recovery drive is ready. The check was skipped.</string>
     <string name="flash_stopped_after_write">Writing had finished when you stopped, so the drive wasn\'t erased. Your recovery drive is ready.</string>
     <string name="flash_success_file_unsized">Everything Bookmend read from the image file is on the drive</string>
-    <string name="flash_stopped_after_write_file_unsized">Writing had finished when you stopped, so the drive wasn\'t erased. Everything Bookmend read from the image file is on the drive.</string>
+    <string name="flash_stopped_after_write_file_unsized">Writing had finished when you stopped, so the drive wasn\'t erased. It holds everything Bookmend read.</string>
     <string name="flash_stopped_after_write_file">Writing had finished when you stopped, so the drive wasn\'t erased. The image file is on the drive.</string>
     <string name="flash_success_file">The image file is on the drive</string>
     <string name="flash_skip_verification">Skip the check</string>
@@ -216,18 +216,19 @@
     <!-- After-flash guide -->
     <string name="guide_title">Now recover your %1$s</string>
     <string name="guide_unplug">Unplug the drive from this device</string>
-    <string name="guide_disconnect">On the device you\'re recovering, disconnect anything plugged in, like a mouse or an external drive</string>
-    <string name="guide_keys_chromebook">Press and hold Esc and Refresh, then press Power. Let go of Power when the screen lights up. On a tablet, hold Volume Up, Volume Down, and Power for 10 seconds.</string>
-    <string name="guide_keys_googlebook">Press and hold Esc and F2, then press and quickly release Power. Let go of Esc and F2 when the screen lights up.</string>
-    <string name="guide_insert">When the recovery screen appears, choose to recover using a USB drive, plug in your drive, and follow the steps on screen</string>
+    <string name="guide_disconnect">Disconnect everything from the device you\'re recovering, like a mouse or drive</string>
+    <string name="guide_keys_chromebook">Hold Esc and Refresh, then press Power. Let go of Power when the screen lights up.</string>
+    <string name="guide_keys_tablet">On a tablet, hold both volume buttons and Power for 10 seconds</string>
+    <string name="guide_keys_googlebook">Hold Esc and F2, then briefly press Power. Let go when the screen lights up.</string>
+    <string name="guide_insert">When the recovery screen appears, choose to use a USB drive. Plug yours in and follow the steps.</string>
     <string name="guide_erases">Recovery erases everything on the device, including downloaded files</string>
     <string name="guide_device_chromebook">Chromebook</string>
     <string name="guide_device_googlebook">Googlebook</string>
 
     <!-- A write or erase screen rebuilt without its hold -->
     <string name="interrupted_title">Bookmend was closed</string>
-    <string name="interrupted_body_write">Android closed it in the background. If the write hadn\'t finished, the drive may be partly written. Nothing is written until you confirm again.</string>
-    <string name="interrupted_body_erase">Android closed it in the background. If the erase hadn\'t finished, run it again. Nothing is erased until you confirm again.</string>
+    <string name="interrupted_body_write">Android closed it in the background, so the drive may be partly written. Nothing is written until you confirm.</string>
+    <string name="interrupted_body_erase">Android closed it in the background, so the erase may not have finished. Nothing is erased until you confirm.</string>
     <string name="interrupted_choose_drive">Choose the drive again</string>
 
     <!-- Erase -->
@@ -268,11 +269,13 @@
     <string name="about_help">Help</string>
     <string name="about_help_summary">Answers to common questions</string>
     <string name="about_contact">Contact</string>
+    <string name="about_no_browser">No browser on this device can open %1$s</string>
     <string name="about_contact_copied">No email app is set up here, so the address is copied</string>
     <string name="about_opens_email">%1$s, %2$s, opens email</string>
     <string name="about_source">Source code</string>
     <string name="about_source_summary">github.com/jessejamesjohnston/bookmend</string>
     <string name="about_privacy">Privacy</string>
+    <!-- long: One sentence that names everything the app contacts or keeps; a cut would leave something out. -->
     <string name="about_privacy_summary">Bookmend talks only to Google\'s download server, and to GitHub when it checks for updates</string>
     <!-- The updates row, one row with two targets: pressing the row checks now; its switch checks weekly. -->
     <string name="update_check">Check for updates</string>
@@ -303,6 +306,6 @@
 
     <!-- Licenses -->
     <string name="licenses_title">Open-source notices</string>
-    <string name="licenses_intro">Bookmend is built with the software below. Tap any to read its license.</string>
+    <string name="licenses_intro">Bookmend is built with the software below. Select any to read its license.</string>
     <string name="licenses_footer">Copyright 2026 Jesse Johnston. Published by Merriment Labs. Not affiliated with or endorsed by Google.</string>
 </resources>
