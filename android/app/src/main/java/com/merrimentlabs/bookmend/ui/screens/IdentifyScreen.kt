@@ -1,6 +1,7 @@
 package com.merrimentlabs.bookmend.ui.screens
 
 import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.kit.opticalLabel
 import com.merrimentlabs.bookmend.ui.CatalogState
 import com.merrimentlabs.bookmend.ui.IdentifyResult
 import com.merrimentlabs.bookmend.ui.art.RecoveryScreenLaptop
@@ -78,7 +79,7 @@ fun IdentifyScreen(
                 if (catalog is CatalogState.Loading) {
                     LoadingIndicator(Modifier.size(24.dp))
                 } else {
-                    Text(stringResource(R.string.identify_find), style = MaterialTheme.typography.titleMedium)
+                    Text(stringResource(R.string.identify_find), style = MaterialTheme.typography.titleMedium.opticalLabel())
                 }
             }
             OutlinedButton(onClick = onBrowse, modifier = Modifier.fillMaxWidth().minButtonHeight().focusRing(CircleShape)) {

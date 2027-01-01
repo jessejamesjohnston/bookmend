@@ -1,6 +1,7 @@
 package com.merrimentlabs.bookmend.ui.screens
 
 import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.kit.opticalLabel
 import com.merrimentlabs.bookmend.ui.art.MendBook
 import com.merrimentlabs.bookmend.ui.isWideWindow
 import com.merrimentlabs.bookmend.ui.isShortWindow
@@ -111,7 +112,7 @@ private fun WideWelcome(onStart: () -> Unit, onUseFile: () -> Unit, fileNote: St
 @Composable
 private fun WelcomeActions(onStart: () -> Unit, onUseFile: () -> Unit, fileNote: String?) {
     Button(onClick = onStart, modifier = Modifier.fillMaxWidth().height(56.dp).focusRing(CircleShape)) {
-        Text(stringResource(R.string.welcome_start), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.welcome_start), style = MaterialTheme.typography.titleMedium.opticalLabel())
     }
     TextButton(onClick = onUseFile, modifier = Modifier.fillMaxWidth().minButtonHeight().focusRing(CircleShape)) {
         Text(stringResource(R.string.menu_use_file))

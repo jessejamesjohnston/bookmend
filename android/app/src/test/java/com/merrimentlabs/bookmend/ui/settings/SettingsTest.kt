@@ -1,5 +1,8 @@
 package com.merrimentlabs.bookmend.ui.settings
 
+import com.merrimentlabs.bookmend.ui.screens.OpenSourceNotices
+import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.assertIsDisplayed
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.data.CatalogFetcher
 import com.merrimentlabs.bookmend.data.RecoveryRepository
@@ -201,7 +204,7 @@ class SettingsTest {
     }
 
     @Test @Config(qualifiers = "w1280dp-h800dp-mdpi")
-    fun inAWideWindowTheColumnTitleIncludedIsCenteredAndAtMost720() {
+    fun inAWideWindowTheColumnIsCenteredAndAtMost720AndTheTitleStaysAtTheWindowsEdge() {
         openSettings()
         compose.onRoot().captureRoboImage("build/outputs/roborazzi/about-1280.png", roborazziOptions = RoborazziOptions(taskType = RoborazziTaskType.Record))
         val card = row("Source code").fetchSemanticsNode().boundsInRoot
@@ -209,7 +212,7 @@ class SettingsTest {
         assertEquals("content is 720 less 24 each side", 672f, dp(card.width).value, 1f)
         assertTrue("centered", abs((card.left - window.left) - (window.right - card.right)) <= 2f)
         val title = compose.onNode(isHeading() and androidx.compose.ui.test.hasText(s(R.string.settings_title))).fetchSemanticsNode().boundsInRoot
-        assertTrue("the title sits in the column, not at the window's edge", title.left >= card.left)
+        assertEquals("the title is where every screen's bar has it: 4, the arrow's 48, 4", 56f, dp(title.left - window.left).value, 1f)
         assertEquals(22.sp, style(s(R.string.settings_title)).fontSize)
         assertEquals(FontWeight.SemiBold, style(s(R.string.settings_title)).fontWeight)
     }
@@ -233,5 +236,20 @@ class SettingsTest {
         compose.onNodeWithText("TERMS AND CONDITIONS FOR USE", substring = true).assertExists()
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithText(s(R.string.licenses_intro)).assertExists()
+    }
+
+    @Test
+    fun aNoticeOpensAtItsTopAndBackReturnsToItsRow() {
+        openSettings()
+        row("Open-source notices").performScrollTo().performClick()
+        compose.waitForIdle()
+        val far = OpenSourceNotices.load(compose.activity.resources).last().name
+        row(far).performScrollTo().performClick()
+        compose.waitForIdle()
+        compose.onNode(isHeading() and androidx.compose.ui.test.hasText(far)).assertIsDisplayed()
+        compose.onNodeWithContentDescription(s(R.string.action_back)).assertIsDisplayed()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        row(far).assertIsDisplayed()
     }
 }

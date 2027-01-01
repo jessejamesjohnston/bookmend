@@ -1,16 +1,17 @@
 package com.merrimentlabs.bookmend.ui
 
 import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.kit.PageMotion
+import androidx.compose.runtime.remember
+import android.provider.Settings
+import androidx.compose.ui.platform.LocalDensity
 import com.merrimentlabs.bookmend.util.englishStringResource
 import com.merrimentlabs.bookmend.usb.PickedImageCheck
 import com.merrimentlabs.bookmend.usb.UsbFlasher
 import android.app.Application
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -110,26 +111,29 @@ fun RecoveryApp(
             }
         }
     ) { padding ->
-        // Forward slides in on the expressive spatial spring while the old step
-        // fades; back mirrors it. With predictive back, the system drives the pop.
-        val motion = MaterialTheme.motionScheme
+        // Every Merriment Labs app changes page this way. With predictive back, the system drives the pop.
+        val motion = rememberPageMotion()
         NavHost(
             navController = navController,
             startDestination = Route.Welcome.pattern,
             modifier = Modifier.padding(padding),
-            enterTransition = {
-                slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, motion.fastSpatialSpec()) +
-                    fadeIn(motion.fastEffectsSpec())
-            },
-            exitTransition = { fadeOut(motion.fastEffectsSpec()) },
-            popEnterTransition = { fadeIn(motion.fastEffectsSpec()) },
-            popExitTransition = {
-                slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, motion.fastSpatialSpec()) +
-                    fadeOut(motion.fastEffectsSpec())
-            }
+            enterTransition = { motion.open },
+            exitTransition = { motion.openUnder },
+            popEnterTransition = { motion.back },
+            popExitTransition = { motion.backOver }
         ) {
             wizardScreens(wizard, navController, onUseFile = pickFile, onHome = ::home, flasher = flasher)
         }
+    }
+}
+
+/** The house page motion, at this screen's density. Bookmend lays out left to right only. */
+@Composable
+internal fun rememberPageMotion(): PageMotion {
+    val resolver = LocalContext.current.contentResolver
+    val travel = with(LocalDensity.current) { PageMotion.TRAVEL_DP.dp.roundToPx() }
+    return remember(resolver, travel) {
+        PageMotion(travel) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
     }
 }
 

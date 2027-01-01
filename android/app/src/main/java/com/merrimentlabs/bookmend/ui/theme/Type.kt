@@ -1,6 +1,7 @@
 package com.merrimentlabs.bookmend.ui.theme
 
 import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.kit.opticalLabel
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
@@ -43,7 +44,7 @@ val Typography: Typography = Typography().let { base ->
         bodyLarge = base.bodyLarge.house(16, 24, FontWeight.Normal),
         bodyMedium = base.bodyMedium.house(14, 20, FontWeight.Normal),
         bodySmall = base.bodySmall.house(12, 16, FontWeight.Normal),
-        labelLarge = base.labelLarge.house(15, 20, FontWeight.SemiBold),
+        labelLarge = base.labelLarge.house(15, 20, FontWeight.SemiBold).opticalLabel(),
         labelMedium = base.labelMedium.f(),
         labelSmall = base.labelSmall.f(),
         displayLargeEmphasized = base.displayLargeEmphasized.f(),

@@ -2,6 +2,7 @@ package com.merrimentlabs.bookmend.ui.screens
 
 import com.merrimentlabs.bookmend.usb.DriveRequirement
 import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.kit.opticalLabel
 import com.merrimentlabs.bookmend.data.CatalogImage
 import com.merrimentlabs.bookmend.data.DeviceFamily
 import com.merrimentlabs.bookmend.data.sortedByChannel
@@ -272,7 +273,7 @@ private fun ModelDetail(images: List<CatalogImage>, selected: CatalogImage?, onC
                 enabled = chosen?.canBeChecked == true,
                 modifier = Modifier.fillMaxWidth().height(56.dp).focusRing(CircleShape)
             ) {
-                Text(stringResource(R.string.models_select_version), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.models_select_version), style = MaterialTheme.typography.titleMedium.opticalLabel())
             }
         }
     ) {

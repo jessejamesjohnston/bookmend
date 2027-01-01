@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -60,29 +61,31 @@ private val ColumnMaxWidth = 720.dp
 private val NarrowWindow = 600.dp
 
 /**
- * A page of the Settings kind: a 48dp back button and [title] as a heading, then [content], all in
- * one centered column that scrolls. Back goes through the system's back, so a page's own back
+ * A page of the Settings kind: a 48dp back button and [title] as a heading at the window's edge,
+ * where every screen's bar has them, then [content] in one centered column; all of it scrolls. Back goes through the system's back, so a page's own back
  * handling (the notices page's text) comes first. [bar] (the message bar) sits at the bottom,
  * above the system bars, inside the same column's width; while [barShowing], the page leaves room
- * under its last row.
+ * under its last row. [scroll] is the page's place, for a page that is come back to.
  */
 @Composable
-internal fun SettingsFrame(title: String, bar: @Composable () -> Unit = {}, barShowing: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsFrame(title: String, bar: @Composable () -> Unit = {}, barShowing: Boolean = false, scroll: ScrollState = rememberScrollState(), content: @Composable ColumnScope.() -> Unit) {
     val back = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val side = if (maxWidth < NarrowWindow) 16.dp else 24.dp
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
-            // While a bar shows, the page can scroll its last row clear of it.
-            Column(Modifier.widthIn(max = ColumnMaxWidth).fillMaxWidth().padding(start = side, end = side, top = 16.dp, bottom = if (barShowing) 96.dp else 24.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(modifier = Modifier.size(48.dp).focusRing(CircleShape, inside = true), onClick = { back?.onBackPressed() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
+        Column(Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+            // As tall as Material's bar, so that the arrow keeps its place from a screen that has one.
+            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(modifier = Modifier.size(48.dp).focusRing(CircleShape, inside = true), onClick = { back?.onBackPressed() }) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
                 }
-                content()
+                Spacer(Modifier.width(4.dp))
+                Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
             }
+            // While a bar shows, the page can scroll its last row clear of it.
+            Column(
+                Modifier.widthIn(max = ColumnMaxWidth).fillMaxWidth().padding(start = side, end = side, bottom = if (barShowing) 96.dp else 24.dp),
+                content = content
+            )
         }
         Box(
             Modifier.align(Alignment.BottomCenter).navigationBarsPadding().widthIn(max = ColumnMaxWidth).fillMaxWidth()

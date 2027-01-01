@@ -1,6 +1,11 @@
 package com.merrimentlabs.bookmend.ui.screens
 
 import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.bookmend.ui.rememberPageMotion
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.rememberScrollState
 import com.merrimentlabs.bookmend.ui.settings.FinePrint
 import com.merrimentlabs.bookmend.ui.settings.RowDivider
 import com.merrimentlabs.bookmend.ui.settings.RowGoes
@@ -50,17 +55,38 @@ fun LicensesScreen() {
     var reading by rememberSaveable { mutableStateOf<String?>(null) }
     val open = notices.firstOrNull { it.id == reading }
     BackHandler(enabled = open != null) { reading = null }
+    // The list keeps its place while a notice is read; each notice opens at its top.
+    val listPlace = rememberScrollState()
+    val motion = rememberPageMotion()
+    AnimatedContent(
+        open,
+        transitionSpec = {
+            if (targetState != null) ContentTransform(motion.open, motion.openUnder, sizeTransform = null)
+            else ContentTransform(motion.back, motion.backOver, sizeTransform = null)
+        },
+        contentKey = { it?.id },
+    ) { shown ->
+        if (shown == null) NoticeList(notices, listPlace, onOpen = { reading = it }) else NoticePage(shown)
+    }
+}
+
+/** One component's notice and license text, which can be selected. */
+@Composable
+private fun NoticePage(open: Notice) {
     SettingsFrame(stringResource(R.string.licenses_title)) {
-        if (open != null) {
-            Text(open.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp).semantics { heading() })
-            SelectionContainer {
-                Text(reflow(open.page), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 4.dp))
-            }
-            return@SettingsFrame
+        Text(open.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp).semantics { heading() })
+        SelectionContainer {
+            Text(reflow(open.page), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 4.dp))
         }
+    }
+}
+
+@Composable
+private fun NoticeList(notices: List<Notice>, place: ScrollState, onOpen: (String) -> Unit) {
+    SettingsFrame(stringResource(R.string.licenses_title), scroll = place) {
         val (own, components) = notices.partition { it.id == OpenSourceNotices.OWN }
         RowsCard {
-            own.forEach { SettingsRow(null, it.name, it.summary, RowGoes.IN_APP) { reading = it.id } }
+            own.forEach { SettingsRow(null, it.name, it.summary, RowGoes.IN_APP) { onOpen(it.id) } }
         }
         Text(
             stringResource(R.string.licenses_intro),
@@ -71,7 +97,7 @@ fun LicensesScreen() {
         RowsCard {
             components.forEachIndexed { i, notice ->
                 if (i > 0) RowDivider()
-                SettingsRow(null, notice.name, notice.summary, RowGoes.IN_APP) { reading = notice.id }
+                SettingsRow(null, notice.name, notice.summary, RowGoes.IN_APP) { onOpen(notice.id) }
             }
         }
         FinePrint(stringResource(R.string.licenses_footer))

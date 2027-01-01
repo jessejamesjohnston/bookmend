@@ -12,6 +12,13 @@ All notable changes to Bookmend are recorded here. The format follows
 - The recovery keys for a Chromebook tablet have a line of their own.
 - With no email app on the device, Contact copies the address and says so. With no browser, a link says which page
   it couldn't open.
+- In the dark theme, cards stand out more from the page.
+- The back arrow stays in one place on every page, Settings included, and one page follows another with a shorter,
+  calmer slide. Nothing slides when Android's animations are off.
+
+### Fixed
+
+- A license opens at its top, and Back returns to its row in the list. Both could land somewhere in the middle.
 
 ## [0.1.4] - 2026-12-26
 

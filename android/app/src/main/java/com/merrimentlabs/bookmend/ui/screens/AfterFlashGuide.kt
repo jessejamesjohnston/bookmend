@@ -1,6 +1,7 @@
 package com.merrimentlabs.bookmend.ui.screens
 
 import com.merrimentlabs.bookmend.R
+import androidx.compose.ui.text.style.LineHeightStyle
 import com.merrimentlabs.bookmend.data.DeviceFamily
 import com.merrimentlabs.bookmend.usb.UsbFlasher
 import androidx.compose.foundation.background
@@ -87,7 +88,7 @@ fun AfterFlashGuide(family: DeviceFamily, modifier: Modifier = Modifier) {
                         Modifier.size(24.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("${i + 1}", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text("${i + 1}", style = MaterialTheme.typography.labelLarge.copy(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)), color = MaterialTheme.colorScheme.onPrimaryContainer)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(step, style = MaterialTheme.typography.bodyMedium)
