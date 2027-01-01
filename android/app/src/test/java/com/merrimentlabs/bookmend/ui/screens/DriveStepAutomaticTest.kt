@@ -167,6 +167,24 @@ class DriveStepAutomaticTest {
     }
 
     @Test
+    fun aLatePermissionAnswerOpensNoSheetOverALaterTap() {
+        val state = state()
+        state.askedByTap("/dev/a")
+        state.startCheck("/dev/b", tapped = true)
+        assertEquals(PermissionOutcome(read = "/dev/a", openSheet = false), state.onPermissionAnswer("/dev/a", granted = true))
+    }
+
+    @Test
+    fun aDriveUnpluggedWhileItIsReadLeavesNothingBehind() {
+        val state = state()
+        state.startCheck("/dev/a", tapped = true)
+        state.keepOnly(emptySet())
+        state.finishCheck("/dev/a", big, openSheet = true, requiredBytes = null)
+        assertNull(state.confirming)
+        assertNull(state.checks["/dev/a"])
+    }
+
+    @Test
     fun anOpenEraseSheetIsNeverChangedToAnotherDrive() {
         val state = state()
         state.startCheck("/dev/slow", tapped = true)

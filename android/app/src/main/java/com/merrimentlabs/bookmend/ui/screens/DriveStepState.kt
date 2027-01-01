@@ -123,6 +123,8 @@ class DriveStepState(
      * and fits ([sheetOpensFor]). A sheet already open is never changed to another drive.
      */
     fun finishCheck(name: String, size: DriveSize, openSheet: Boolean, requiredBytes: Long?) {
+        // Unplugged while it was read: nothing to show, and no sheet to open.
+        if (name !in checks) return
         checks[name] = DriveCheck.Done(size)
         if (openSheet && name == lastTapped && confirming == null && sheetOpensFor(size, requiredBytes)) confirming = name
     }
@@ -136,14 +138,14 @@ class DriveStepState(
     /**
      * Android answered a request: for [name], the drive in its answer, or, when the answer names
      * none, the only request waiting. Granted, the size is read; the erase sheet opens only when a
-     * tap asked. Refused after a tap, the dialog says what to do; refused when the app asked on
+     * tap asked, and no other drive was tapped since. Refused after a tap, the dialog says what to do; refused when the app asked on
      * its own, the card quietly offers a tap again.
      */
     fun onPermissionAnswer(name: String?, granted: Boolean): PermissionOutcome {
         val nothing = PermissionOutcome(read = null, openSheet = false)
         val drive = name?.takeIf { it in pending } ?: pending.keys.singleOrNull()?.takeIf { name == null } ?: return nothing
         val automatic = pending.remove(drive) ?: return nothing
-        if (granted) return PermissionOutcome(read = drive, openSheet = !automatic)
+        if (granted) return PermissionOutcome(read = drive, openSheet = !automatic && drive == (lastTapped ?: drive))
         if (automatic) {
             if (checks[drive] == DriveCheck.AskingAccess) checks[drive] = DriveCheck.NotChecked
         } else {

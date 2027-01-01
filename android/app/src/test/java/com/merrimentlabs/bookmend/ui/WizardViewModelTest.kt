@@ -193,10 +193,10 @@ class WizardViewModelTest {
 
     @Test
     fun aHandoffThatFailedToLoadNeverRedirectsALaterChoice() {
-        for (start in listOf<WizardViewModel.() -> Unit>({ chooseFamily(DeviceFamily.CHROMEBOOK) }, { reset(); retryCatalog() })) {
+        for (start in listOf<WizardViewModel.() -> Unit>({ chooseFamily(DeviceFamily.CHROMEBOOK) }, { reset(); retryCatalog() }, { chooseLocalImage("content://files/image.bin"); retryCatalog() })) {
             val served = bodies.toMap()
             bodies.clear()
-            val vm = vm()
+            val vm = WizardViewModel(SavedStateHandle(), RecoveryRepository(CatalogFetcher { bodies[it] ?: throw IOException("offline") }, dispatcher))
             vm.restoreHandoff("GOOGLEBOOK", null)
             assertEquals(CatalogState.Unavailable, vm.catalog.value)
             bodies += served

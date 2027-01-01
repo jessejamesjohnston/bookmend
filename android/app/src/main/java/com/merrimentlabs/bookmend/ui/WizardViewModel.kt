@@ -105,7 +105,7 @@ class WizardViewModel(
         }
         saved[KEY_FAMILY] = family.name
         saved[KEY_LOCAL] = null
-        handoffPending = false
+        dropHandoff()
         load(family)
     }
 
@@ -127,12 +127,14 @@ class WizardViewModel(
     /** Chooses a catalog image. One with no checksum can't be proven, so it is never chosen. */
     fun chooseImage(image: CatalogImage) {
         if (!image.canBeChecked) return
+        dropHandoff()
         _image.value = image
         saved[KEY_IMAGE] = image.key
         saved[KEY_LOCAL] = null
     }
 
     fun chooseLocalImage(uri: String) {
+        dropHandoff()
         _image.value = null
         saved[KEY_IMAGE] = null
         saved[KEY_LOCAL] = uri
@@ -251,7 +253,7 @@ class WizardViewModel(
         saved[KEY_LOCAL] = null
         saved[KEY_PICK_VISIT] = null
         grant = null
-        handoffPending = false
+        dropHandoff()
         _image.value = null
         cancelFileCheck()
     }
@@ -277,6 +279,12 @@ class WizardViewModel(
     }
 
     fun handoffShown() {
+        _handoffRoute.value = null
+    }
+
+    /** A choice made here wins over one from another device that is still loading. */
+    private fun dropHandoff() {
+        handoffPending = false
         _handoffRoute.value = null
     }
 

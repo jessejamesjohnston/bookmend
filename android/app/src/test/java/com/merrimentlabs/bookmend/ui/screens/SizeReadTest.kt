@@ -48,6 +48,7 @@ class SizeReadTest {
     @Test
     fun theSheetOpensOnlyAfterATapForASizeThatWasReadAndFits() {
         val state = DriveStepState()
+        state.startCheck("/dev/a", tapped = false)
         state.finishCheck("/dev/a", DriveSize.Known(64_000_000_000), openSheet = false, requiredBytes = null)
         assertNull("no tap, no sheet", state.confirming)
         assertEquals(DriveCheck.Done(DriveSize.Known(64_000_000_000)), state.checks["/dev/a"])

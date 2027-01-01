@@ -130,6 +130,8 @@ fun DriveScreen(
     fun storageDrives() = usb.deviceList.values.filter(DriveInspector::isStorage).sortedBy { it.deviceName }
     var drives by remember { mutableStateOf(storageDrives()) }
     val state = rememberDriveStepState()
+    // Restored by Android, it may still know a drive that was unplugged meanwhile.
+    LaunchedEffect(state) { state.keepOnly(drives.map { it.deviceName }.toSet()) }
 
     // Reads the size only (READ CAPACITY, then the drive is let go): nothing is written here. The
     // limit and a read still running are [SizeReader]'s; the sheet is [DriveStepState.finishCheck]'s.

@@ -134,6 +134,18 @@ class ComingBackTest {
     }
 
     @Test
+    fun aModelGoneFromTheCatalogLeadsBackToAListThatIsNotEmpty() {
+        var catalog = googlebooks
+        val restore = StateRestorationTester(compose)
+        restore.setContent { BookmendTheme { Surface { ModelBrowserScreen(DeviceFamily.GOOGLEBOOK, CatalogState.Ready(catalog), "HP Googlebook 14", null, {}, {}) } } }
+        compose.onNodeWithText(s(R.string.models_select_version)).assertIsDisplayed()
+        catalog = googlebooks.filterNot { it.name == "HP Googlebook 14" }
+        restore.emulateSavedInstanceStateRestore()
+        compose.onNodeWithText(s(R.string.models_title_googlebook)).assertIsDisplayed()
+        compose.onNode(hasText(s(R.string.models_search), substring = true)).assertIsDisplayed()
+    }
+
+    @Test
     fun backFromANoticeGivesTheKeyboardBackToItsRow() {
         show { LicensesScreen() }
         val figtree = hasContentDescription("Figtree, ", substring = true)

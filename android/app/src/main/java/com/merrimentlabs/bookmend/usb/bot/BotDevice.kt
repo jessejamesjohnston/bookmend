@@ -323,7 +323,8 @@ class BotDevice(
     }
 
     /**
-     * REQUEST SENSE: the sense key of the last failed command (fixed-format sense, byte 2), or null
+     * REQUEST SENSE: the sense key of the last failed command (byte 2, or byte 1 in the
+     * descriptor format some large drives use), or null
      * when it couldn't be read. Sense data may be shorter than asked for: the data phase ends with
      * the one short transfer the drive sends, and the key needs only its first three bytes.
      */
@@ -333,7 +334,7 @@ class BotDevice(
         val moved = transfer(Phase.DATA, true, sense.size, timeoutMs) { transport.bulkIn(sense, sense.size, timeoutMs) }
         if (moved < 0) fail(Failure.Transfer(Phase.DATA))
         readStatus(tag, timeoutMs, sense.size)
-        if (moved >= 3) sense[2].toInt() and 0x0f else null
+        if (moved < 3) null else sense[if (sense[0].toInt() and 0x7f in DESCRIPTOR_SENSE) 1 else 2].toInt() and 0x0f
     } catch (stop: Stop) {
         recover("a failed sense read")
         null
@@ -519,6 +520,8 @@ class BotDevice(
         const val SYNCHRONIZE_CACHE_10: Byte = 0x35
         const val REQUEST_SENSE: Byte = 0x03
         const val SENSE_LENGTH = 18
+        /** Response codes of descriptor-format sense data. */
+        private val DESCRIPTOR_SENSE = 0x72..0x73
         const val SENSE_MEDIUM_ERROR = 0x03
         const val SENSE_HARDWARE_ERROR = 0x04
         const val SENSE_UNIT_ATTENTION = 0x06

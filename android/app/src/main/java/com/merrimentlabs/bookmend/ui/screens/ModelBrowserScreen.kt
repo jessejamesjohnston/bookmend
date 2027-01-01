@@ -113,6 +113,12 @@ fun ModelBrowserScreen(
                 }
             }
 
+            // The open model may be gone from a catalog loaded after Android closed the app: back to the list.
+            LaunchedEffect(images) {
+                val name = navigator.currentDestination?.contentKey
+                if (name != null && images.none { it.name == name }) navigator.navigateBack()
+            }
+
             NavigableListDetailPaneScaffold(
                 navigator = navigator,
                 listPane = {
@@ -197,7 +203,8 @@ private fun ModelList(
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             StepTitle(stringResource(if (family == DeviceFamily.GOOGLEBOOK) R.string.models_title_googlebook else R.string.models_title_chromebook))
-            if (images.size > 12) {
+            // A search that came with the page is always shown, or it would hide models with no sign of why.
+            if (images.size > 12 || !initialQuery.isNullOrBlank()) {
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },

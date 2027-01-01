@@ -88,7 +88,7 @@ class FlushTest {
 
     @Test
     fun aMediumOrHardwareErrorOnTheFlushFailsTheWriteInWordsThatSaySo() = runTest {
-        for (answer in listOf(Sync.FAILS, Sync.HARDWARE_ERROR)) {
+        for (answer in listOf(Sync.FAILS, Sync.HARDWARE_ERROR, Sync.DESCRIPTOR_FAILURE)) {
             assertEquals("$answer", UsbFlasher.Result.WriteError(context.getString(R.string.error_flush_failed)), flash(drive(answer)))
             assertEquals("$answer", UsbFlasher.EraseResult.Error(context.getString(R.string.error_erase_flush_failed), failure = EraseFailure.FLUSH, wipeBegan = true), erase(drive(answer, 65_536)))
         }

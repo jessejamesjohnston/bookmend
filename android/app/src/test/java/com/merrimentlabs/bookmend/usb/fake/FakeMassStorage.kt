@@ -48,7 +48,7 @@ class FakeMassStorage(
      * HARDWARE ERROR; a stalled pipe that answers nothing until reset recovery; or a status that
      * arrives only after [syncDelayMs].
      */
-    enum class Sync { FLUSHES, UNSUPPORTED, UNSUPPORTED_SHORT_SENSE, UNREADABLE_SENSE, NO_SENSE, UNIT_ATTENTION, FAILS, HARDWARE_ERROR, STALLS, SLOW }
+    enum class Sync { FLUSHES, UNSUPPORTED, UNSUPPORTED_SHORT_SENSE, UNREADABLE_SENSE, DESCRIPTOR_FAILURE, NO_SENSE, UNIT_ATTENTION, FAILS, HARDWARE_ERROR, STALLS, SLOW }
     var sync = Sync.FLUSHES
 
     /** With [Sync.SLOW]: how long the flush takes. A status read that waits less gets nothing. */
@@ -113,6 +113,7 @@ class FakeMassStorage(
     /** The sense key the next REQUEST SENSE reports, and how many bytes of sense data it sends. */
     private var senseKey = 0
     private var senseLength = 18
+    private var descriptorSense = false
 
     /** Each received command, as (opcode, lba, sector count). */
     val commands = mutableListOf<Triple<Int, Long, Int>>()
@@ -186,6 +187,8 @@ class FakeMassStorage(
                     Sync.UNSUPPORTED_SHORT_SENSE -> { senseKey = 0x05; senseLength = 8; queueStatus(tag, 0, failed = true) }
                     // Fails, and its sense data stops before the key.
                     Sync.UNREADABLE_SENSE -> { senseKey = 0x04; senseLength = 2; queueStatus(tag, 0, failed = true) }
+                    // A medium error told in descriptor format, whose key is in byte 1.
+                    Sync.DESCRIPTOR_FAILURE -> { senseKey = 0x03; descriptorSense = true; queueStatus(tag, 0, failed = true) }
                     Sync.NO_SENSE -> { senseKey = 0x00; queueStatus(tag, 0, failed = true) }
                     Sync.UNIT_ATTENTION -> { senseKey = 0x06; queueStatus(tag, 0, failed = true) }
                     Sync.FAILS -> { senseKey = 0x03; queueStatus(tag, 0, failed = true) }
@@ -196,6 +199,7 @@ class FakeMassStorage(
             }
             OP_REQUEST_SENSE -> {
                 val sense = ByteArray(18).also { it[0] = 0x70; it[2] = senseKey.toByte(); it[7] = 10 }
+                if (descriptorSense) { sense.fill(0); sense[0] = 0x72; sense[1] = senseKey.toByte(); descriptorSense = false }
                 senseKey = 0
                 val sent = minOf(senseLength, transferLength)
                 pendingIn.addLast(sense.copyOf(sent))
