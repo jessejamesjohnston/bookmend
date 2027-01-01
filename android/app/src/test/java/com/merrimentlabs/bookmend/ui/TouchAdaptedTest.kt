@@ -200,7 +200,7 @@ class TouchAdaptedTest {
         compose.onNodeWithText(s(R.string.drive_confirm_action)).performClick()
         val warning = s(R.string.drive_confirm_dialog_body, named)
         compose.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, warning)).assertExists()
-        assertTrue(warning.contains(named) && warning.contains("will be erased"))
+        assertTrue(warning.contains(named) && warning.contains("lose the files"))
     }
 
     @Test

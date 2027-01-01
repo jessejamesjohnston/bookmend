@@ -1,16 +1,11 @@
 package com.merrimentlabs.bookmend.ui.screens
 
-import com.merrimentlabs.bookmend.R
-import com.merrimentlabs.kit.opticalLabel
-import com.merrimentlabs.bookmend.ui.CatalogState
-import com.merrimentlabs.bookmend.ui.IdentifyResult
-import com.merrimentlabs.bookmend.ui.art.RecoveryScreenLaptop
-import com.merrimentlabs.bookmend.ui.isShortWindow
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -18,7 +13,6 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -30,6 +24,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -38,10 +33,15 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.bookmend.ui.CatalogState
+import com.merrimentlabs.bookmend.ui.IdentifyResult
+import com.merrimentlabs.bookmend.ui.OutlineButton
+import com.merrimentlabs.bookmend.ui.art.RecoveryScreenLaptop
+import com.merrimentlabs.bookmend.ui.isShortWindow
 import com.merrimentlabs.bookmend.ui.minButtonHeight
 import com.merrimentlabs.bookmend.ui.theme.focusRing
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.graphics.RectangleShape
+import com.merrimentlabs.kit.opticalLabel
 
 /**
  * Chromebooks name themselves on the recovery screen ("SPHERION C4B-K3E").
@@ -82,7 +82,7 @@ fun IdentifyScreen(
                     Text(stringResource(R.string.identify_find), style = MaterialTheme.typography.titleMedium.opticalLabel())
                 }
             }
-            OutlinedButton(onClick = onBrowse, modifier = Modifier.fillMaxWidth().minButtonHeight().focusRing(CircleShape)) {
+            OutlineButton(onClick = onBrowse, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.identify_browse))
             }
         }

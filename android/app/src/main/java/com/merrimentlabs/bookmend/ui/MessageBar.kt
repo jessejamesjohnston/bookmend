@@ -40,14 +40,15 @@ import kotlinx.coroutines.delay
 /**
  * One message for the bottom message bar: [text], and an optional action ([actionLabel], [onAction]).
  * A [long] one stays as long as one with an action: Android's own "copied" bubble covers the bar for its first seconds.
+ * [from] is the row that asked, when it isn't the updates row: the keyboard goes back to it as the bar closes.
  * [id] tells a new message from an old one with the same words, so a repeat restarts the bar.
  */
-data class BarMessage(val text: String, val actionLabel: String? = null, val onAction: (() -> Unit)? = null, val long: Boolean = false, val id: Long = System.nanoTime())
+data class BarMessage(val text: String, val actionLabel: String? = null, val onAction: (() -> Unit)? = null, val long: Boolean = false, val from: FocusRequester? = null, val id: Long = System.nanoTime())
 
 /**
  * Where the bar's controls sit in the keyboard's order: right after the control that asked
- * ([origin]), and before the one that follows it on the page ([then]). Focus goes back to [origin]
- * when the bar closes while one of its controls has focus.
+ * ([origin]), and before the one that follows it on the page ([then]). Focus goes back to [origin],
+ * or to the message's own row ([BarMessage.from]), when the bar closes while one of its controls has focus.
  */
 class BarFocusOrder {
     val origin = FocusRequester()
@@ -79,12 +80,12 @@ fun MessageBar(message: BarMessage?, onDismiss: () -> Unit, modifier: Modifier =
     val timeout = barTimeoutMillis(accessibility, hasAction = message.actionLabel != null || message.long)
     // Closed from the keyboard: focus goes back to the control that asked, not to the page's top.
     fun close() {
-        if (focused) order?.let { runCatching { it.origin.requestFocus() } }
+        if (focused) (message.from ?: order?.origin)?.let { runCatching { it.requestFocus() } }
         onDismiss()
     }
     val hasAction = message.actionLabel != null && message.onAction != null
-    val first = if (order == null) Modifier else Modifier.focusRequester(order.first).focusProperties { previous = order.origin }
-    val last = if (order == null) Modifier else Modifier.focusRequester(order.last).focusProperties { next = order.then }
+    val first = if (order == null) Modifier else Modifier.focusRequester(order.first).focusProperties { previous = message.from ?: order.origin }
+    val last = if (order == null || message.from != null) Modifier else Modifier.focusRequester(order.last).focusProperties { next = order.then }
     LaunchedEffect(message.id, focused) {
         // While the person is on the bar with the keyboard, it waits for them.
         if (focused) return@LaunchedEffect

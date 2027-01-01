@@ -415,7 +415,7 @@ private fun DriveCard(drive: DriveItem, requiredBytes: Long?, onClick: () -> Uni
     OutlinedCard(
         onClick = onClick,
         enabled = check !is DriveCheck.Checking && check !is DriveCheck.AskingAccess,
-        border = BorderStroke(1.dp, if (problem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant),
+        border = BorderStroke(1.dp, if (problem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline),
         colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth().focusRing(CardDefaults.shape)
     ) {

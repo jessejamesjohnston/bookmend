@@ -1,5 +1,15 @@
 package com.merrimentlabs.bookmend.ui.settings
 
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalInputModeManager
+import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.test.withKeyDown
 import com.merrimentlabs.bookmend.ui.screens.OpenSourceNotices
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
@@ -62,7 +72,7 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w412dp-h915dp-xxhdpi")
-@OptIn(ExperimentalRoborazziApi::class)
+@OptIn(ExperimentalRoborazziApi::class, ExperimentalTestApi::class)
 class SettingsTest {
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
@@ -72,9 +82,11 @@ class SettingsTest {
 
     private val rows = listOf("Merriment Labs", "Source code", "Privacy", "Open-source notices", "License", "Help", "Contact")
 
+    private lateinit var inputMode: InputModeManager
+
     private fun openSettings() {
         val wizard = WizardViewModel(SavedStateHandle(), RecoveryRepository(CatalogFetcher { throw IOException("offline") }, Dispatchers.Unconfined))
-        compose.setContent { BookmendTheme { primary = MaterialTheme.colorScheme.primary; Surface { RecoveryApp(wizard = wizard) } } }
+        compose.setContent { BookmendTheme { inputMode = LocalInputModeManager.current; primary = MaterialTheme.colorScheme.primary; Surface { RecoveryApp(wizard = wizard) } } }
         compose.onNode(hasContentDescription("Settings")).performClick()
     }
 
@@ -170,6 +182,25 @@ class SettingsTest {
         shadowOf(app).checkActivities(true)
         row("Help").performScrollTo().performClick()
         compose.onNodeWithText("No browser on this device can open https://merrimentlabs.com/support/bookmend").assertExists()
+    }
+
+    @Test
+    fun closingAMessageFromTheKeyboardReturnsToTheRowThatAsked() {
+        openSettings()
+        shadowOf(app).checkActivities(true)
+        compose.runOnIdle { inputMode.requestInputMode(InputMode.Keyboard) }
+        row("Help").requestFocus()
+        row("Help").performKeyInput { pressKey(Key.Enter) }
+        compose.waitForIdle()
+        val close = compose.onNodeWithContentDescription("Close")
+        close.requestFocus()
+        close.performKeyInput { withKeyDown(Key.ShiftLeft) { pressKey(Key.Tab) } }
+        row("Help").assertIsFocused()
+        close.requestFocus()
+        close.performKeyInput { pressKey(Key.Enter) }
+        compose.waitForIdle()
+        close.assertDoesNotExist()
+        row("Help").assertIsFocused()
     }
 
     @Test

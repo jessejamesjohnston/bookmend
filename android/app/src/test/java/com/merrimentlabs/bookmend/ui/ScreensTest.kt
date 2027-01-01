@@ -313,14 +313,14 @@ class ScreensTest {
         show { DrivePicker(listOf(drive), null, null, true, "c", false, {}, {}, {}, {}) }
         compose.onNodeWithText("Hold to erase").assertExists()
         compose.onNodeWithText("Hold to erase and write").assertDoesNotExist()
-        compose.onNodeWithText("This erases everything on the drive and writes nothing to it").assertExists()
+        compose.onNodeWithText("You'll lose the files on this drive, though recovery tools could still find some").assertExists()
     }
 
     @Test
     fun theSheetForAnImageFileSaysWhatReplacesTheDrive() {
         val drive = DriveItem("c", "Samsung BAR", DriveCheck.Done(DriveSize.Known(64_000_000_000)))
         show { DrivePicker(listOf(drive), null, null, false, "c", false, {}, {}, {}, {}) }
-        compose.onNodeWithText("This erases everything on the drive and writes the image file").assertExists()
+        compose.onNodeWithText("You'll lose the files on this drive. The image file is written to it.").assertExists()
     }
 
     @Test

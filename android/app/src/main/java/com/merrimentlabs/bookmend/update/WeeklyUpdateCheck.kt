@@ -118,6 +118,8 @@ object WeeklyUpdateCheck {
         if (manager.getNotificationChannel(CHANNEL) == null) {
             manager.createNotificationChannel(NotificationChannel(CHANNEL, context.getString(R.string.update_notification_channel), NotificationManager.IMPORTANCE_LOW))
         }
+        // Asked again: notifications may have been turned off while GitHub answered, and a version nobody saw isn't announced.
+        if (!canNotify(context)) return false
         val open = ExternalLinks.browserIntent(UpdateChecker.RELEASES_PAGE).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val tap = PendingIntent.getActivity(context, NOTIFICATION_ID, open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = Notification.Builder(context, CHANNEL)

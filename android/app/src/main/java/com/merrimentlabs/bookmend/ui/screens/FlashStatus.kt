@@ -1,12 +1,5 @@
 package com.merrimentlabs.bookmend.ui.screens
 
-import com.merrimentlabs.bookmend.R
-import com.merrimentlabs.bookmend.ui.isShortWindow
-import com.merrimentlabs.bookmend.ui.isWideWindow
-import com.merrimentlabs.bookmend.ui.minButtonHeight
-import com.merrimentlabs.bookmend.ui.theme.focusRing
-import com.merrimentlabs.bookmend.util.englishStringResource
-import com.merrimentlabs.bookmend.ui.closeOnEscape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -18,7 +11,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -35,6 +27,14 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.bookmend.ui.OutlineButton
+import com.merrimentlabs.bookmend.ui.closeOnEscape
+import com.merrimentlabs.bookmend.ui.isShortWindow
+import com.merrimentlabs.bookmend.ui.isWideWindow
+import com.merrimentlabs.bookmend.ui.minButtonHeight
+import com.merrimentlabs.bookmend.ui.theme.focusRing
+import com.merrimentlabs.bookmend.util.englishStringResource
 
 /*
  * The pieces of the flash screen's status column: the finished badge, the
@@ -106,7 +106,7 @@ internal fun WriteProgress(uiState: FlashUiState, progress: () -> Float, backDur
     )
     Spacer(modifier = Modifier.height(24.dp))
     if (uiState.canStop) {
-        OutlinedButton(modifier = action.minButtonHeight().focusRing(CircleShape), onClick = onStop) {
+        OutlineButton(modifier = action, onClick = onStop) {
             Text(stringResource(R.string.flash_cancel_and_reset))
         }
     } else {
@@ -128,7 +128,7 @@ internal fun WriteProgress(uiState: FlashUiState, progress: () -> Float, backDur
                 modifier = Modifier.padding(bottom = 12.dp).semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
-        OutlinedButton(modifier = action.minButtonHeight().focusRing(CircleShape), onClick = onSkipCheck) {
+        OutlineButton(modifier = action, onClick = onSkipCheck) {
             Text(stringResource(R.string.flash_skip_verification))
         }
     }

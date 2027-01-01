@@ -120,6 +120,20 @@ class WeeklyUpdateCheckTest {
     }
 
     @Test
+    fun notificationsTurnedOffWhileGitHubAnswersLeaveTheVersionForLater() {
+        UpdatePrefs(app).weekly = true
+        val github = FakeGitHub()
+        github.stream = {
+            notifications.setNotificationsEnabled(false)
+            """{"tag_name":"v9.0.0"}""".byteInputStream()
+        }
+        assertNull(runBlocking { WeeklyUpdateCheck.run(app, github.checker) })
+        assertEquals(1, github.asked.size)
+        assertNull("the version waits to be announced", UpdatePrefs(app).lastAnnounced)
+        assertTrue(notifications.allNotifications.isEmpty())
+    }
+
+    @Test
     fun aBlockedUpdatesChannelAsksNothingAndAnnouncesNothing() {
         UpdatePrefs(app).weekly = true
         val manager = app.getSystemService(NotificationManager::class.java)

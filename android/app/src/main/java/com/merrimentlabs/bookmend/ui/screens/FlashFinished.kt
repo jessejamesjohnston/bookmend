@@ -1,9 +1,5 @@
 package com.merrimentlabs.bookmend.ui.screens
 
-import com.merrimentlabs.bookmend.R
-import com.merrimentlabs.bookmend.data.DeviceFamily
-import com.merrimentlabs.bookmend.ui.minButtonHeight
-import com.merrimentlabs.bookmend.ui.theme.focusRing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -22,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,6 +26,11 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.bookmend.data.DeviceFamily
+import com.merrimentlabs.bookmend.ui.OutlineButton
+import com.merrimentlabs.bookmend.ui.minButtonHeight
+import com.merrimentlabs.bookmend.ui.theme.focusRing
 
 /*
  * The finished screen. Everything it says (the badge, the headline, the check that passed, and on
@@ -168,7 +168,7 @@ private fun OutcomeActions(uiState: FlashUiState, onRetry: () -> Unit, onFinish:
                 Button(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onEraseDrive) {
                     Text(stringResource(R.string.menu_erase_drive))
                 }
-                OutlinedButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onFinish) {
+                OutlineButton(onClick = onFinish) {
                     Text(stringResource(R.string.action_back_to_home))
                 }
             }
@@ -177,7 +177,7 @@ private fun OutcomeActions(uiState: FlashUiState, onRetry: () -> Unit, onFinish:
                 Button(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onChooseDrive) {
                     Text(stringResource(R.string.interrupted_choose_drive))
                 }
-                OutlinedButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onFinish) {
+                OutlineButton(onClick = onFinish) {
                     Text(stringResource(R.string.action_back_to_home))
                 }
             }
@@ -185,10 +185,10 @@ private fun OutcomeActions(uiState: FlashUiState, onRetry: () -> Unit, onFinish:
                 Button(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onRetry) {
                     Text(stringResource(R.string.flash_retry))
                 }
-                OutlinedButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onChooseDrive) {
+                OutlineButton(onClick = onChooseDrive) {
                     Text(stringResource(R.string.flash_choose_other_drive))
                 }
-                OutlinedButton(modifier = Modifier.minButtonHeight().focusRing(CircleShape), onClick = onFinish) {
+                OutlineButton(onClick = onFinish) {
                     Text(stringResource(R.string.action_back_to_home))
                 }
             }

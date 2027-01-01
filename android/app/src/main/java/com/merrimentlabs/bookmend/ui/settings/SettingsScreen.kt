@@ -40,6 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -66,9 +69,14 @@ fun SettingsScreen(onLicenses: () -> Unit) {
     LaunchedEffect(resources) { withContext(Dispatchers.IO) { OpenSourceNotices.all(resources) } }
     // The bottom message bar: the answer of a check for updates, or a page or an email nothing here opens, one at a time.
     var message by remember { mutableStateOf<BarMessage?>(null) }
-    fun open(url: String) {
-        if (!ExternalLinks.open(context, url)) message = BarMessage(resources.getString(R.string.about_no_browser, url))
+    @Composable
+    fun WebRow(icon: ImageVector, title: Int, summary: Int, url: String) {
+        val row = remember { FocusRequester() }
+        SettingsRow(icon, stringResource(title), stringResource(summary), RowGoes.BROWSER, Modifier.focusRequester(row)) {
+            if (!ExternalLinks.open(context, url)) message = BarMessage(resources.getString(R.string.about_no_browser, url), from = row)
+        }
     }
+    val contactRow = remember { FocusRequester() }
     // The bar's buttons come right after the updates row in the keyboard's order.
     val order = remember { BarFocusOrder() }
     SettingsFrame(stringResource(R.string.settings_title), bar = { MessageBar(message, onDismiss = { message = null }, order = order) }, barShowing = message != null) {
@@ -76,26 +84,26 @@ fun SettingsScreen(onLicenses: () -> Unit) {
         RowsCard {
             AboutHeader(version)
             RowDivider()
-            SettingsRow(Icons.Outlined.Person, stringResource(R.string.about_maker), stringResource(R.string.about_maker_summary), RowGoes.BROWSER) { open(Links.MAKER) }
+            WebRow(Icons.Outlined.Person, R.string.about_maker, R.string.about_maker_summary, Links.MAKER)
             RowDivider()
-            SettingsRow(Icons.Outlined.Code, stringResource(R.string.about_source), stringResource(R.string.about_source_summary), RowGoes.BROWSER) { open(Links.REPO) }
+            WebRow(Icons.Outlined.Code, R.string.about_source, R.string.about_source_summary, Links.REPO)
             RowDivider()
-            SettingsRow(Icons.Outlined.Shield, stringResource(R.string.about_privacy), stringResource(R.string.about_privacy_summary), RowGoes.BROWSER) { open(Links.PRIVACY) }
+            WebRow(Icons.Outlined.Shield, R.string.about_privacy, R.string.about_privacy_summary, Links.PRIVACY)
             RowDivider()
             SettingsRow(Icons.Outlined.Description, stringResource(R.string.licenses_title), stringResource(R.string.about_licenses_summary), RowGoes.IN_APP, Modifier.takesFocus(fromNotices)) {
                 wentToNotices = true
                 onLicenses()
             }
             RowDivider()
-            SettingsRow(Icons.Outlined.Gavel, stringResource(R.string.about_license), stringResource(R.string.about_license_summary), RowGoes.BROWSER) { open(Links.LICENSE) }
+            WebRow(Icons.Outlined.Gavel, R.string.about_license, R.string.about_license_summary, Links.LICENSE)
             RowDivider()
             UpdatesRow(version, onAnswer = { message = it }, order = order, barShowing = message != null)
             RowDivider()
-            SettingsRow(Icons.AutoMirrored.Outlined.HelpOutline, stringResource(R.string.about_help), stringResource(R.string.about_help_summary), RowGoes.BROWSER) { open(Links.HELP) }
+            WebRow(Icons.AutoMirrored.Outlined.HelpOutline, R.string.about_help, R.string.about_help_summary, Links.HELP)
             RowDivider()
             val subject = stringResource(R.string.about_header, version)
-            SettingsRow(Icons.Outlined.MailOutline, stringResource(R.string.about_contact), Links.CONTACT, RowGoes.EMAIL) {
-                if (!ExternalLinks.email(context, Links.CONTACT, subject)) message = BarMessage(resources.getString(R.string.about_contact_copied), long = true)
+            SettingsRow(Icons.Outlined.MailOutline, stringResource(R.string.about_contact), Links.CONTACT, RowGoes.EMAIL, Modifier.focusRequester(contactRow)) {
+                if (!ExternalLinks.email(context, Links.CONTACT, subject)) message = BarMessage(resources.getString(R.string.about_contact_copied), long = true, from = contactRow)
             }
         }
         FinePrint(stringResource(R.string.about_copyright))

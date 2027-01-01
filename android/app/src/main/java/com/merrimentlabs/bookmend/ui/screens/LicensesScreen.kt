@@ -18,6 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +63,9 @@ fun LicensesScreen() {
     BackHandler(enabled = open != null) { returnTo = reading; reading = null }
     // The list keeps its place while a notice is read; each notice opens at its top.
     val listPlace = rememberScrollState()
+    // A few more rows each frame: all of them at once hold up the page as it slides in. Kept here, so Back finds them all.
+    var rows by rememberSaveable { mutableIntStateOf(FIRST_ROWS) }
+    LaunchedEffect(notices) { while (rows < notices.size) withFrameNanos { rows += ROWS_A_FRAME } }
     val motion = rememberPageMotion()
     AnimatedContent(
         open,
@@ -69,7 +75,7 @@ fun LicensesScreen() {
         },
         contentKey = { it?.id },
     ) { shown ->
-        if (shown == null) NoticeList(notices, listPlace, returnTo, onOpen = { reading = it }) else NoticePage(shown)
+        if (shown == null) NoticeList(notices, rows, listPlace, returnTo, onOpen = { reading = it }) else NoticePage(shown)
     }
 }
 
@@ -85,8 +91,12 @@ private fun NoticePage(open: Notice) {
     }
 }
 
+/** What a tall phone shows of the list, drawn with the page. */
+private const val FIRST_ROWS = 12
+private const val ROWS_A_FRAME = 3
+
 @Composable
-private fun NoticeList(notices: List<Notice>, place: ScrollState, returnTo: String?, onOpen: (String) -> Unit) {
+private fun NoticeList(notices: List<Notice>, rows: Int, place: ScrollState, returnTo: String?, onOpen: (String) -> Unit) {
     SettingsFrame(stringResource(R.string.licenses_title), scroll = place) {
         val (own, components) = notices.partition { it.id == OpenSourceNotices.OWN }
         RowsCard {
@@ -99,7 +109,7 @@ private fun NoticeList(notices: List<Notice>, place: ScrollState, returnTo: Stri
             modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 20.dp, bottom = 8.dp)
         )
         RowsCard {
-            components.forEachIndexed { i, notice ->
+            components.take(rows).forEachIndexed { i, notice ->
                 if (i > 0) RowDivider()
                 SettingsRow(null, notice.name, notice.summary, RowGoes.IN_APP, Modifier.takesFocus(returnTo == notice.id)) { onOpen(notice.id) }
             }

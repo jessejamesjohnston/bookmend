@@ -1,9 +1,5 @@
 package com.merrimentlabs.bookmend.ui.screens
 
-import com.merrimentlabs.bookmend.R
-import com.merrimentlabs.bookmend.ui.minButtonHeight
-import com.merrimentlabs.bookmend.ui.theme.focusRing
-import com.merrimentlabs.bookmend.ui.wizardContentWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +10,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -24,6 +19,11 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.merrimentlabs.bookmend.R
+import com.merrimentlabs.bookmend.ui.OutlineButton
+import com.merrimentlabs.bookmend.ui.minButtonHeight
+import com.merrimentlabs.bookmend.ui.theme.focusRing
+import com.merrimentlabs.bookmend.ui.wizardContentWidth
 
 /**
  * What a write or erase screen shows when Android rebuilt it without the hold
@@ -55,7 +55,7 @@ internal fun InterruptedNotice(body: Int, onChooseDriveAgain: () -> Unit, onStar
         Button(modifier = Modifier.fillMaxWidth().minButtonHeight().focusRing(CircleShape), onClick = onChooseDriveAgain) {
             Text(stringResource(R.string.interrupted_choose_drive))
         }
-        OutlinedButton(modifier = Modifier.fillMaxWidth().minButtonHeight().focusRing(CircleShape), onClick = onStartOver) {
+        OutlineButton(modifier = Modifier.fillMaxWidth(), onClick = onStartOver) {
             Text(stringResource(R.string.action_back_to_home))
         }
     }

@@ -4,15 +4,18 @@ All notable changes to Bookmend are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
 `versionName`. Builds made before 0.1.0 were private tests and were not published.
 
-## [Unreleased]
+## [0.1.5] - Unreleased
 
 ### Changed
 
 - Messages, settings and help lines are shorter and plainer. Nothing they describe has changed.
+- Before an erase, Bookmend says you'll lose the files on the drive, and that recovery tools could still find some. It
+  said everything is erased, but an erase clears the start and the end of the drive, not all of it.
 - The recovery keys for a Chromebook tablet have a line of their own.
 - With no email app on the device, Contact copies the address and says so. With no browser, a link says which page
   it couldn't open.
 - In the dark theme, cards stand out more from the page.
+- Outlined buttons, and the cards you choose a device, a version or a drive from, have an edge you can see.
 - The back arrow stays in one place on every page, Settings included, and one page follows another with a shorter,
   calmer slide. Nothing slides when Android's animations are off.
 
@@ -31,7 +34,10 @@ All notable changes to Bookmend are recorded here. The format follows
 - No page jumps up or down as Settings opens or closes.
 - A model found by its hardware ID opens once, not again after Back and a rotation.
 - Back from a notice gives the keyboard to the row that opened it.
+- Closing a message with the keyboard returns to the row that asked for it, not always to the updates row.
+- A new version found just as notifications are turned off is announced later, not counted as announced.
 - The words on the hold button can be read all the way through the hold.
+- The open-source notices open without a pause.
 - A license opens at its top, and Back returns to its row in the list. Both could land somewhere in the middle.
 
 ## [0.1.4] - 2026-12-26

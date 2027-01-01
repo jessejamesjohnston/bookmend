@@ -71,7 +71,7 @@
 
     <!-- Drive -->
     <string name="drive_title">Plug in a USB drive</string>
-    <string name="drive_body">Everything on it will be erased. Use an adapter if it doesn\'t fit this device.</string>
+    <string name="drive_body">You\'ll lose the files on it. Use an adapter if it doesn\'t fit this device.</string>
     <string name="drive_requirement">Needs %1$s or more · %2$s drives fit</string>
     <string name="drive_empty_title">Waiting for a USB drive</string>
     <string name="drive_empty_body">Plug one in. It shows up here on its own.</string>
@@ -84,15 +84,15 @@
     <string name="drive_size_unread">Couldn\'t read its size. Select it to try again.</string>
     <string name="drive_asking_access">Asking Android for access, to read its size</string>
     <string name="drive_confirm_title">Erase %1$s?</string>
-    <string name="drive_confirm_body">This erases everything on the drive and writes the recovery image for %1$s</string>
-    <string name="drive_confirm_body_file">This erases everything on the drive and writes the image file</string>
-    <string name="drive_confirm_body_erase">This erases everything on the drive and writes nothing to it</string>
+    <string name="drive_confirm_body">You\'ll lose the files on this drive. It becomes the recovery drive for %1$s.</string>
+    <string name="drive_confirm_body_file">You\'ll lose the files on this drive. The image file is written to it.</string>
+    <string name="drive_confirm_body_erase">You\'ll lose the files on this drive, though recovery tools could still find some</string>
     <string name="drive_confirm_hold">Hold to erase and write</string>
     <string name="drive_confirm_hold_erase">Hold to erase</string>
     <string name="drive_confirm_holding">Holding…</string>
     <string name="drive_confirm_action">Erase and write</string>
     <string name="drive_confirm_action_erase">Erase</string>
-    <string name="drive_confirm_dialog_body">Everything on %1$s will be erased. This can\'t be undone.</string>
+    <string name="drive_confirm_dialog_body">You\'ll lose the files on %1$s. This can\'t be undone.</string>
     <string name="drive_cancel">Cancel</string>
     <string name="drive_confirm_notifications">Bookmend shows progress in a notification. Allow notifications to follow the write from other apps.</string>
     <string name="permission_required_title">Permission needed</string>
