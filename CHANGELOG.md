@@ -4,14 +4,12 @@ All notable changes to Bookmend are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
 `versionName`. Builds made before 0.1.0 were private tests and were not published.
 
-## [Unreleased]
+## [0.1.5] - 2027-01-01
 
 ### Added
 
 - With a mouse or trackpad, resting the pointer on a button that has no words shows its name, with its keyboard shortcut
   when a keyboard is in use: Back, Start over, Settings, More options and Close.
-
-## [0.1.5] - 2027-01-01
 
 ### Changed
 
@@ -46,6 +44,7 @@ All notable changes to Bookmend are recorded here. The format follows
 - The words on the hold button can be read all the way through the hold.
 - The open-source notices open without a pause.
 - A license opens at its top, and Back returns to its row in the list. Both could land somewhere in the middle.
+- Turning off the weekly update check while one is running no longer lets that check show a notification.
 
 ## [0.1.4] - 2026-12-26
 

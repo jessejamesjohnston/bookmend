@@ -21,6 +21,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 
 /**
@@ -89,6 +90,8 @@ object WeeklyUpdateCheck {
         if (!prefs.weekly || !canNotify(context)) return null
         val installed = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: return null
         val found = checker.check(installed) as? UpdateCheckResult.Available ?: return null
+        // GitHub took its time: the person may have switched the check or notifications off meanwhile.
+        if (!prefs.weekly || !canNotify(context)) return null
         if (prefs.lastAnnounced == found.version || !notify(context, found.version)) return null
         prefs.lastAnnounced = found.version
         return found.version
@@ -157,7 +160,11 @@ class UpdateCheckJob : JobService() {
         return true
     }
 
-    override fun onStopJob(params: JobParameters): Boolean = false
+    override fun onStopJob(params: JobParameters): Boolean {
+        // Android wants it over, or the switch went off: nothing may be announced after this.
+        scope.coroutineContext.cancelChildren()
+        return false
+    }
 
     override fun onDestroy() {
         scope.cancel()
