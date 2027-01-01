@@ -27,7 +27,7 @@ All notable changes to Bookmend are recorded here. The format follows
 - When a drive fails to confirm that it saved everything and gives no readable reason, Bookmend says so.
 - A choice sent from another device that couldn't load no longer takes over a later choice.
 - The model list goes back to the search when the model it had open is no longer in the list.
-- A drive that reports its errors in the older layout has them read correctly.
+- A drive that reports its errors in the newer of the two standard layouts has them read correctly.
 - No page jumps up or down as Settings opens or closes.
 - A model found by its hardware ID opens once, not again after Back and a rotation.
 - Back from a notice gives the keyboard to the row that opened it.
