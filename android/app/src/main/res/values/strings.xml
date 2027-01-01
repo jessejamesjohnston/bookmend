@@ -308,4 +308,8 @@
     <string name="licenses_title">Open-source notices</string>
     <string name="licenses_intro">Bookmend is built with the software below. Select any to read its license.</string>
     <string name="licenses_footer">Copyright 2026 Jesse Johnston. Published by Merriment Labs. Not affiliated with or endorsed by Google.</string>
+    <!-- The name a button shows under a resting mouse pointer, with its keyboard shortcut. -->
+    <string name="tip_with_key" translatable="false">%1$s (%2$s)</string>
+    <string name="key_escape" translatable="false">Esc</string>
+    <string name="key_settings" translatable="false">Ctrl+,</string>
 </resources>

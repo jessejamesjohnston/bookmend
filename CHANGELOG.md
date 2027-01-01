@@ -4,6 +4,13 @@ All notable changes to Bookmend are recorded here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow the app's
 `versionName`. Builds made before 0.1.0 were private tests and were not published.
 
+## [Unreleased]
+
+### Added
+
+- With a mouse or trackpad, resting the pointer on a button that has no words shows its name, with its keyboard shortcut
+  when a keyboard is in use: Back, Start over, Settings, More options and Close.
+
 ## [0.1.5] - 2027-01-01
 
 ### Changed

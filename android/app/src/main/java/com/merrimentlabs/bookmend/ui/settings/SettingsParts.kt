@@ -1,5 +1,6 @@
 package com.merrimentlabs.bookmend.ui.settings
 
+import com.merrimentlabs.bookmend.ui.Tip
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -75,8 +76,10 @@ internal fun SettingsFrame(title: String, bar: @Composable () -> Unit = {}, barS
         Column(Modifier.fillMaxSize().verticalScroll(scroll).navigationBarsPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
             // As tall as Material's bar, so that the arrow keeps its place from a screen that has one.
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(modifier = Modifier.size(48.dp).focusRing(CircleShape, inside = true), onClick = { back?.onBackPressed() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                Tip(stringResource(R.string.action_back), key = R.string.key_escape) {
+                    IconButton(modifier = Modifier.size(48.dp).focusRing(CircleShape, inside = true), onClick = { back?.onBackPressed() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    }
                 }
                 Spacer(Modifier.width(4.dp))
                 Text(title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })

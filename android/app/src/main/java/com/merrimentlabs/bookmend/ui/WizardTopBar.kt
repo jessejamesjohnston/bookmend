@@ -71,26 +71,34 @@ internal fun WizardTopBar(
                 route == null || route == Route.Welcome -> Unit
                 // While a drive is being written or erased, close goes through the
                 // screen's own back handling, which asks before abandoning the drive.
-                busy -> IconButton(modifier = Modifier.focusRing(CircleShape, inside = true), onClick = { backDispatcher?.onBackPressed() ?: onHome() }) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_home))
+                busy -> Tip(stringResource(R.string.action_home), key = R.string.key_escape) {
+                    IconButton(modifier = Modifier.focusRing(CircleShape, inside = true), onClick = { backDispatcher?.onBackPressed() ?: onHome() }) {
+                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_home))
+                    }
                 }
                 // The same back as the system gesture, so a screen's own back
                 // handling (the model browser's list and detail) applies first.
-                else -> IconButton(modifier = Modifier.focusRing(CircleShape, inside = true), onClick = { backDispatcher?.onBackPressed() ?: onUp() }) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                else -> Tip(stringResource(R.string.action_back), key = R.string.key_escape) {
+                    IconButton(modifier = Modifier.focusRing(CircleShape, inside = true), onClick = { backDispatcher?.onBackPressed() ?: onUp() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    }
                 }
             }
         },
         actions = {
             if (!busy && route != Route.Settings) {
-                IconButton(modifier = Modifier.focusRing(CircleShape, inside = true), onClick = onSettings) {
-                    Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.settings_title))
+                Tip(stringResource(R.string.settings_title), key = R.string.key_settings) {
+                    IconButton(modifier = Modifier.focusRing(CircleShape, inside = true), onClick = onSettings) {
+                        Icon(Icons.Outlined.Settings, contentDescription = stringResource(R.string.settings_title))
+                    }
                 }
             }
             if (!busy) {
                 var open by remember { mutableStateOf(false) }
-                IconButton(modifier = Modifier.focusRing(CircleShape, inside = true), onClick = { open = true }) {
-                    Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
+                Tip(stringResource(R.string.action_more)) {
+                    IconButton(modifier = Modifier.focusRing(CircleShape, inside = true), onClick = { open = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
+                    }
                 }
                 DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
                     DropdownMenuItem(

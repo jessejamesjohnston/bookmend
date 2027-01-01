@@ -109,8 +109,10 @@ fun MessageBar(message: BarMessage?, onDismiss: () -> Unit, modifier: Modifier =
                     Text(message.actionLabel, color = MaterialTheme.colorScheme.inversePrimary)
                 }
             }
-            IconButton(onClick = ::close, modifier = (if (hasAction) last else first.then(last)).focusRing(CircleShape, color = MaterialTheme.colorScheme.inversePrimary)) {
-                Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.action_close))
+            Tip(stringResource(R.string.action_close)) {
+                IconButton(onClick = ::close, modifier = (if (hasAction) last else first.then(last)).focusRing(CircleShape, color = MaterialTheme.colorScheme.inversePrimary)) {
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.action_close))
+                }
             }
         }
     }
