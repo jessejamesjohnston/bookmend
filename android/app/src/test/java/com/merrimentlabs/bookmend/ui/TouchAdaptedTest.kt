@@ -66,7 +66,8 @@ class TouchAdaptedTest {
         BookmendTheme { Surface(color = MaterialTheme.colorScheme.background) { content() } }
     }
 
-    private fun service(id: String, explores: Boolean = false, gestures: Boolean = false) = TouchAdaptation.EnabledService(id, explores, gestures)
+    private fun service(id: String, explores: Boolean = false, gestures: Boolean = false, tool: Boolean = false) =
+        TouchAdaptation.EnabledService(id, explores, gestures, tool)
     private fun adapted(services: List<TouchAdaptation.EnabledService> = emptyList(), exploration: Boolean = false, timeout: Int = 0, autoclick: Boolean = false) =
         TouchAdaptation.isAdapted(exploration, services, timeout, autoclick)
 
@@ -85,10 +86,17 @@ class TouchAdaptedTest {
     }
 
     @Test
-    fun anyServiceThatExploresByTouchOrPerformsGesturesAdaptsTheConfirm() {
+    fun anyServiceThatExploresByTouchOrIsAToolThatPerformsGesturesAdaptsTheConfirm() {
         // A service no list names (another maker's switch or screen reader) still counts by what it asks for.
         assertTrue("requests touch exploration", adapted(listOf(service("com.example/.Reader", explores = true))))
-        assertTrue("performs gestures", adapted(listOf(service("com.example/.Switch", gestures = true))))
+        assertTrue("a tool that performs gestures", adapted(listOf(service("com.example/.Switch", gestures = true, tool = true))))
+    }
+
+    @Test
+    fun aWindowManagerThatPerformsGesturesKeepsTheHold() {
+        // Cadence as a Googlebook lists it: it performs gestures, and declares no accessibility tool.
+        val cadence = "com.google.android.desktop.cadence/com.google.android.desktop.cadence.core.overlay.CadenceAccessibilityService"
+        assertFalse(adapted(listOf(service(cadence, gestures = true))))
     }
 
     @Test
@@ -109,7 +117,9 @@ class TouchAdaptedTest {
         org.robolectric.util.ReflectionHelpers.callInstanceMethod<Unit>(gestures, "setCapabilities",
             org.robolectric.util.ReflectionHelpers.ClassParameter.from(Int::class.javaPrimitiveType, android.accessibilityservice.AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES))
         shadowOf(manager).setEnabledAccessibilityServiceList(listOf(gestures))
-        assertTrue("a service that performs gestures", TouchAdaptation.read(context))
+        assertFalse("performs gestures, and is no accessibility tool", TouchAdaptation.read(context))
+        org.robolectric.util.ReflectionHelpers.setField(gestures, "mIsAccessibilityTool", true)
+        assertTrue("an accessibility tool that performs gestures", TouchAdaptation.read(context))
         val explores = android.accessibilityservice.AccessibilityServiceInfo().apply { flags = android.accessibilityservice.AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE }
         shadowOf(manager).setEnabledAccessibilityServiceList(listOf(explores))
         assertTrue("a service that asks for touch exploration", TouchAdaptation.read(context))

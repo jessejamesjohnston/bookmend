@@ -26,6 +26,9 @@ All notable changes to Bookmend are recorded here. The format follows
 
 ### Fixed
 
+- On some devices, Googlebooks with Google's Cadence among them, Bookmend took a window tool for an accessibility tool and
+  asked for two taps instead of a hold before it erased a drive. Now it asks for the hold, and keeps the button and its
+  question for people whose accessibility tool changes how touch works.
 - Holding to erase takes the whole hold with Android's animations turned off or sped up; it could count a tap. A second
   press starts from the beginning.
 - With two drives plugged in, a size read that ends late can't change which drive is about to be erased.

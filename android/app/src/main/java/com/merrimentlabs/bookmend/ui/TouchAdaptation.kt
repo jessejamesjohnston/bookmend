@@ -21,16 +21,23 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
  * Whether the way this person touches has been changed, so a press held for more than a second is
  * not a fair thing to ask. Then the hold that confirms an erase is replaced by an ordinary button
  * and a confirmation dialog. Decided broadly, since a missed case leaves someone with a hold they
- * can't do: touch exploration; any enabled service that asks for touch exploration or performs
- * gestures (a screen reader or a switch, whoever makes it); the named services (TalkBack from
+ * can't do: touch exploration; any enabled service that asks for touch exploration, or that performs
+ * gestures and tells Android it is an accessibility tool (a screen reader or a switch, whoever makes
+ * it); the named services (TalkBack from
  * Google or Samsung, Switch Access, Voice Access, Samsung's Universal Switch); the system's dwell
  * click (autoclick), or a device that won't say whether it is on; and a longer "time to take action"
  * than the default.
+ *
+ * Performing gestures alone doesn't count. Window managers and overlays ask for that too, such as
+ * Google's Cadence on a Googlebook: counting them took the hold away from people who can do it.
  */
 object TouchAdaptation {
 
-    /** An enabled accessibility service: "package/class", and what it asks the system for. */
-    data class EnabledService(val id: String, val explores: Boolean, val gestures: Boolean)
+    /**
+     * An enabled accessibility service: "package/class", what it asks the system for, and whether it
+     * declares itself a [tool] for people with disabilities.
+     */
+    data class EnabledService(val id: String, val explores: Boolean, val gestures: Boolean, val tool: Boolean)
 
     /** Services that take over touch, by their class. */
     private val touchServiceClasses = listOf(".TalkBackService", ".SwitchAccessService", ".UniversalSwitchService")
@@ -44,7 +51,7 @@ object TouchAdaptation {
     /** @param actionTimeoutMillis The system's time to take action; 0 when not set. */
     fun isAdapted(touchExploration: Boolean, services: Collection<EnabledService>, actionTimeoutMillis: Int, autoclick: Boolean): Boolean =
         touchExploration || autoclick || actionTimeoutMillis > 0 || services.any { service ->
-            service.explores || service.gestures ||
+            service.explores || (service.gestures && service.tool) ||
                 service.id.substringBefore('/') == VOICE_ACCESS || touchServiceClasses.any { service.id.endsWith(it) }
         }
 
@@ -56,6 +63,8 @@ object TouchAdaptation {
                 id = info.resolveInfo?.serviceInfo?.let { "${it.packageName}/${it.name}" }.orEmpty(),
                 explores = info.flags and AccessibilityServiceInfo.FLAG_REQUEST_TOUCH_EXPLORATION_MODE != 0,
                 gestures = info.capabilities and AccessibilityServiceInfo.CAPABILITY_CAN_PERFORM_GESTURES != 0,
+                // Before Android 12 a service can't say, so one that performs gestures counts.
+                tool = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || info.isAccessibilityTool,
             )
         }
         val timeout = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

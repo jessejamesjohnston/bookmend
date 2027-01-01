@@ -85,6 +85,8 @@ import com.merrimentlabs.bookmend.ui.minButtonHeight
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import com.merrimentlabs.bookmend.ui.closeOnEscape
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.withFrameNanos
+import com.merrimentlabs.bookmend.ui.awaitFocus
 
 /** A drive on screen: unchecked until permission allows reading its size. */
 sealed interface DriveCheck {
@@ -338,7 +340,14 @@ fun DrivePicker(
                     TextButton(onClick = onDismissConfirm, modifier = Modifier.fillMaxWidth().focusRequester(cancelFocus).minButtonHeight().focusRing(CircleShape)) {
                         Text(stringResource(R.string.drive_cancel))
                     }
-                    LaunchedEffect(Unit) { cancelFocus.requestFocus() }
+                    val sheetView = LocalView.current
+                    LaunchedEffect(Unit) {
+                        cancelFocus.requestFocus()
+                        // Refused when it comes before the sheet's own window has focus: Material's drag handle would take it then.
+                        sheetView.awaitFocus()
+                        withFrameNanos { }
+                        cancelFocus.requestFocus()
+                    }
                 }
             }
         }
