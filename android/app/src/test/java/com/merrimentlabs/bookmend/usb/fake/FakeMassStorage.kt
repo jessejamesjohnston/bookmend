@@ -48,7 +48,7 @@ class FakeMassStorage(
      * HARDWARE ERROR; a stalled pipe that answers nothing until reset recovery; or a status that
      * arrives only after [syncDelayMs].
      */
-    enum class Sync { FLUSHES, UNSUPPORTED, UNSUPPORTED_SHORT_SENSE, NO_SENSE, UNIT_ATTENTION, FAILS, HARDWARE_ERROR, STALLS, SLOW }
+    enum class Sync { FLUSHES, UNSUPPORTED, UNSUPPORTED_SHORT_SENSE, UNREADABLE_SENSE, NO_SENSE, UNIT_ATTENTION, FAILS, HARDWARE_ERROR, STALLS, SLOW }
     var sync = Sync.FLUSHES
 
     /** With [Sync.SLOW]: how long the flush takes. A status read that waits less gets nothing. */
@@ -184,6 +184,8 @@ class FakeMassStorage(
                     // CHECK CONDITION; REQUEST SENSE then gives the sense key.
                     Sync.UNSUPPORTED -> { senseKey = 0x05; queueStatus(tag, 0, failed = true) }
                     Sync.UNSUPPORTED_SHORT_SENSE -> { senseKey = 0x05; senseLength = 8; queueStatus(tag, 0, failed = true) }
+                    // Fails, and its sense data stops before the key.
+                    Sync.UNREADABLE_SENSE -> { senseKey = 0x04; senseLength = 2; queueStatus(tag, 0, failed = true) }
                     Sync.NO_SENSE -> { senseKey = 0x00; queueStatus(tag, 0, failed = true) }
                     Sync.UNIT_ATTENTION -> { senseKey = 0x06; queueStatus(tag, 0, failed = true) }
                     Sync.FAILS -> { senseKey = 0x03; queueStatus(tag, 0, failed = true) }

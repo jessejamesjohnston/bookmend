@@ -83,7 +83,7 @@ class BotDevice(
         UNSUPPORTED("unsupported"),
         /**
          * Asked twice, and neither time confirmed: a stall, no answer within the wait, UNIT
-         * ATTENTION (the command wasn't run), or a command that never reached the drive. What
+         * ATTENTION (the command wasn't run), a failure with no readable reason, or a command that never reached the drive. What
          * was written may still be in the drive's cache.
          */
         UNCONFIRMED("not confirmed"),
@@ -91,7 +91,7 @@ class BotDevice(
         FAILED("medium or hardware error"),
     }
 
-    /** One attempt's answer: [ASK_AGAIN] after a reset that worked, or after UNIT ATTENTION. */
+    /** One attempt's answer: [ASK_AGAIN] after a reset that worked, or after UNIT ATTENTION or an unread reason. */
     private enum class Attempt { FLUSHED, UNSUPPORTED, FAILED, ASK_AGAIN, NO_CONFIRMATION }
 
     /** A cache flush's outcome, and how long it took. */
@@ -276,7 +276,8 @@ class BotDevice(
      * error fails it ([FlushOutcome.FAILED]). A drive that answers that the command doesn't apply
      * (ILLEGAL REQUEST or any other key but UNIT ATTENTION, in sense data of any length) has nothing
      * to flush. A flush that didn't complete (a stall or no answer, after which the pipes get
-     * reset recovery; UNIT ATTENTION; a command that never reached the drive) is asked once more,
+     * reset recovery; UNIT ATTENTION; a failure whose reason
+     * couldn't be read; a command that never reached the drive) is asked once more,
      * and if that isn't confirmed either it is [FlushOutcome.UNCONFIRMED]. Logs one line: the
      * outcome, the attempts and how long it took.
      */
@@ -310,6 +311,8 @@ class BotDevice(
                 SENSE_MEDIUM_ERROR, SENSE_HARDWARE_ERROR -> Attempt.FAILED
                 // UNIT ATTENTION: the drive reported an event and didn't run the command.
                 SENSE_UNIT_ATTENTION -> Attempt.ASK_AGAIN
+                // It failed and the reason couldn't be read: nothing says the write is on the media.
+                null -> Attempt.ASK_AGAIN
                 else -> Attempt.UNSUPPORTED
             }
         } else if (recover(if (stop.failure is Failure.Transfer) "a flush with no answer" else "a flush with a malformed status")) {

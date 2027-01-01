@@ -39,9 +39,10 @@ import kotlinx.coroutines.delay
 
 /**
  * One message for the bottom message bar: [text], and an optional action ([actionLabel], [onAction]).
+ * A [long] one stays as long as one with an action: Android's own "copied" bubble covers the bar for its first seconds.
  * [id] tells a new message from an old one with the same words, so a repeat restarts the bar.
  */
-data class BarMessage(val text: String, val actionLabel: String? = null, val onAction: (() -> Unit)? = null, val id: Long = System.nanoTime())
+data class BarMessage(val text: String, val actionLabel: String? = null, val onAction: (() -> Unit)? = null, val long: Boolean = false, val id: Long = System.nanoTime())
 
 /**
  * Where the bar's controls sit in the keyboard's order: right after the control that asked
@@ -75,7 +76,7 @@ fun MessageBar(message: BarMessage?, onDismiss: () -> Unit, modifier: Modifier =
     if (message == null) return
     val accessibility = LocalAccessibilityManager.current
     var focused by remember(message.id) { mutableStateOf(false) }
-    val timeout = barTimeoutMillis(accessibility, hasAction = message.actionLabel != null)
+    val timeout = barTimeoutMillis(accessibility, hasAction = message.actionLabel != null || message.long)
     // Closed from the keyboard: focus goes back to the control that asked, not to the page's top.
     fun close() {
         if (focused) order?.let { runCatching { it.origin.requestFocus() } }
@@ -102,12 +103,12 @@ fun MessageBar(message: BarMessage?, onDismiss: () -> Unit, modifier: Modifier =
                 TextButton(
                     // Closed first, so a message the action shows stays up.
                     onClick = { close(); message.onAction.invoke() },
-                    modifier = first.minButtonHeight().focusRing(CircleShape)
+                    modifier = first.minButtonHeight().focusRing(CircleShape, color = MaterialTheme.colorScheme.inversePrimary)
                 ) {
                     Text(message.actionLabel, color = MaterialTheme.colorScheme.inversePrimary)
                 }
             }
-            IconButton(onClick = ::close, modifier = (if (hasAction) last else first.then(last)).focusRing(CircleShape)) {
+            IconButton(onClick = ::close, modifier = (if (hasAction) last else first.then(last)).focusRing(CircleShape, color = MaterialTheme.colorScheme.inversePrimary)) {
                 Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.action_close))
             }
         }

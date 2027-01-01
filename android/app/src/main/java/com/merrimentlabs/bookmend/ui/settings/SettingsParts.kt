@@ -120,7 +120,7 @@ internal enum class RowGoes { BROWSER, EMAIL, IN_APP }
  * address, or "title, subtitle" as a button for a screen inside the app.
  */
 @Composable
-internal fun SettingsRow(icon: ImageVector?, title: String, subtitle: String, goes: RowGoes, onClick: () -> Unit) {
+internal fun SettingsRow(icon: ImageVector?, title: String, subtitle: String, goes: RowGoes, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val said = when (goes) {
         RowGoes.BROWSER -> stringResource(R.string.about_opens_browser, title, subtitle)
         RowGoes.EMAIL -> stringResource(R.string.about_opens_email, title, subtitle)
@@ -128,7 +128,7 @@ internal fun SettingsRow(icon: ImageVector?, title: String, subtitle: String, go
     }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .focusRing(RectangleShape, inside = true)

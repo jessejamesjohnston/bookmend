@@ -1,5 +1,13 @@
 package com.merrimentlabs.bookmend.ui
 
+import androidx.compose.ui.zIndex
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.AnimatedVisibility
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.kit.PageMotion
 import androidx.compose.runtime.remember
@@ -97,20 +105,27 @@ fun RecoveryApp(
     // Not over a write or an erase, whose screen is about its own drive, nor before it is known where the app opens.
     if (graphReady && !Route.isBusy(route)) LeftWriteNotice(onErase = { navController.navigate(Route.EraseDrive.pattern) { popUpTo(Route.Welcome.pattern) } })
 
-    Scaffold(
-        topBar = {
-            // Settings and its notices page carry their bar inside their own centered column.
-            if (route != Route.Settings && route != Route.Licenses) {
-                WizardTopBar(
-                    route = route,
-                    onHome = ::home,
-                    onUp = { navController.navigateUp() },
-                    onSettings = { navController.navigate(Route.Settings.pattern) },
-                    onEraseDrive = { navController.navigate(Route.EraseDrive.pattern) }
-                )
-            }
+    Scaffold { padding ->
+        // Settings and its notices page carry their own bar. This one fades as they come and go,
+        // showing the step it belongs to until it is gone; the screens under it keep its room.
+        val hasOwnBar = route == Route.Settings || route == Route.Licenses
+        val barRoute = remember { arrayOfNulls<Route>(1) }
+        if (!hasOwnBar) barRoute[0] = route
+        val still = rememberAnimationsOff()
+        AnimatedVisibility(
+            visible = !hasOwnBar,
+            modifier = Modifier.zIndex(1f),
+            enter = if (still()) EnterTransition.None else fadeIn(tween(PageMotion.SCREEN_MS - PageMotion.LEAVE_MS, PageMotion.LEAVE_MS, PageMotion.EaseOut)),
+            exit = if (still()) ExitTransition.None else fadeOut(tween(PageMotion.LEAVE_MS, easing = LinearEasing)),
+        ) {
+            WizardTopBar(
+                route = barRoute[0],
+                onHome = ::home,
+                onUp = { navController.navigateUp() },
+                onSettings = { navController.navigate(Route.Settings.pattern) },
+                onEraseDrive = { navController.navigate(Route.EraseDrive.pattern) }
+            )
         }
-    ) { padding ->
         // Every Merriment Labs app changes page this way. With predictive back, the system drives the pop.
         val motion = rememberPageMotion()
         NavHost(
@@ -130,11 +145,16 @@ fun RecoveryApp(
 /** The house page motion, at this screen's density. Bookmend lays out left to right only. */
 @Composable
 internal fun rememberPageMotion(): PageMotion {
-    val resolver = LocalContext.current.contentResolver
+    val still = rememberAnimationsOff()
     val travel = with(LocalDensity.current) { PageMotion.TRAVEL_DP.dp.roundToPx() }
-    return remember(resolver, travel) {
-        PageMotion(travel) { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f }
-    }
+    return remember(still, travel) { PageMotion(travel, still) }
+}
+
+/** Asks whether Android's animations are off now. */
+@Composable
+private fun rememberAnimationsOff(): () -> Boolean {
+    val resolver = LocalContext.current.contentResolver
+    return remember(resolver) { { Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f } }
 }
 
 /**

@@ -91,6 +91,8 @@ class WizardViewModel(
     /** Where to take the person once a handed-off choice is loaded; consume with [handoffShown]. */
     val handoffRoute: StateFlow<String?> = _handoffRoute.asStateFlow()
     private var handoffPending = false
+    /** The newest catalog load; an older one that ends later is ignored. */
+    private var latestLoad = 0
 
     init {
         family.value?.let { load(it) }
@@ -103,6 +105,7 @@ class WizardViewModel(
         }
         saved[KEY_FAMILY] = family.name
         saved[KEY_LOCAL] = null
+        handoffPending = false
         load(family)
     }
 
@@ -248,6 +251,7 @@ class WizardViewModel(
         saved[KEY_LOCAL] = null
         saved[KEY_PICK_VISIT] = null
         grant = null
+        handoffPending = false
         _image.value = null
         cancelFileCheck()
     }
@@ -278,8 +282,11 @@ class WizardViewModel(
 
     private fun load(family: DeviceFamily) {
         _catalog.value = CatalogState.Loading
+        val load = ++latestLoad
         viewModelScope.launch {
-            _catalog.value = when (val result = repository.load(family)) {
+            val result = repository.load(family)
+            if (load != latestLoad) return@launch
+            _catalog.value = when (result) {
                 is CatalogResult.Loaded -> {
                     val key = saved.get<String>(KEY_IMAGE)
                     if (key != null && _image.value?.key != key) {

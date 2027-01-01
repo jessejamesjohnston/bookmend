@@ -65,7 +65,7 @@ class FlushTest {
     @Test
     fun aFlushNeverConfirmedEndsWithoutClaimingTheDriveSavedIt() = runTest {
         val unconfirmed = UsbFlasher.Result.Success(UsbFlasher.Verification.WRITE_VERIFIED, flushConfirmed = false)
-        for (setUp in listOf<FakeMassStorage.() -> Unit>({ sync = Sync.STALLS }, { sync = Sync.UNIT_ATTENTION }, { sync = Sync.SLOW; syncDelayMs = 90_000 }, { syncCommandsLost = 2 })) {
+        for (setUp in listOf<FakeMassStorage.() -> Unit>({ sync = Sync.STALLS }, { sync = Sync.UNIT_ATTENTION }, { sync = Sync.UNREADABLE_SENSE }, { sync = Sync.SLOW; syncDelayMs = 90_000 }, { syncCommandsLost = 2 })) {
             val drive = FakeMassStorage(4096).apply(setUp)
             assertEquals(unconfirmed, flash(drive))
             assertArrayEquals("the read-back matched", image, drive.read(0, image.size))

@@ -153,6 +153,34 @@ class DriveStepAutomaticTest {
         assertTrue("a refused tap says what to do", state.permissionDenied)
     }
 
+    private val big = DriveSize.Known(64_000_000_000)
+
+    @Test
+    fun onlyTheDriveTappedLastOpensTheEraseSheet() {
+        val state = state()
+        state.startCheck("/dev/slow", tapped = true)
+        state.startCheck("/dev/fast", tapped = true)
+        state.finishCheck("/dev/slow", big, openSheet = true, requiredBytes = null)
+        assertNull("another drive was tapped since", state.confirming)
+        state.finishCheck("/dev/fast", big, openSheet = true, requiredBytes = null)
+        assertEquals("/dev/fast", state.confirming)
+    }
+
+    @Test
+    fun anOpenEraseSheetIsNeverChangedToAnotherDrive() {
+        val state = state()
+        state.startCheck("/dev/slow", tapped = true)
+        state.startCheck("/dev/fast", tapped = true)
+        state.finishCheck("/dev/fast", big, openSheet = true, requiredBytes = null)
+        state.finishCheck("/dev/slow", big, openSheet = true, requiredBytes = null)
+        assertEquals("/dev/fast", state.confirming)
+        assertEquals("the slow drive's card still shows its size", DriveCheck.Done(big), state.checks["/dev/slow"])
+        // Nor by a permission answered late, with the sheet already open.
+        state.startCheck("/dev/late", tapped = true)
+        state.finishCheck("/dev/late", big, openSheet = true, requiredBytes = null)
+        assertEquals("/dev/fast", state.confirming)
+    }
+
     @Test
     fun anAnswerWithNoRequestDoesNothing() {
         val state = state()

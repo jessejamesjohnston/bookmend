@@ -1,5 +1,8 @@
 package com.merrimentlabs.bookmend.ui.screens
 
+import com.merrimentlabs.bookmend.ui.isShortWindow
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.ui.minButtonHeight
 import com.merrimentlabs.bookmend.ui.theme.focusRing
@@ -94,11 +97,12 @@ fun EraseScreen(
     )
 
     Column(
-        modifier = Modifier.wizardContentWidth().padding(24.dp),
+        modifier = Modifier.wizardContentWidth().verticalScroll(rememberScrollState()).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        if (uiState.isFinished) {
+        // In a short window the words and the buttons need the badge's room.
+        if (uiState.isFinished && !isShortWindow()) {
             if (!uiState.hasError) {
                 MorphingSuccessBadge(
                     contentDescription = null,

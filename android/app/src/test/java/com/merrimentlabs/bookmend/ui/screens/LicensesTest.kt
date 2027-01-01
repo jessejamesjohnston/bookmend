@@ -66,4 +66,11 @@ class LicensesTest {
             "licenses":{"MIT":{"name":"MIT License","content":"text"}}}"""
         assertEquals(listOf("MIT License"), OpenSourceNotices.parse(json).map { it.license })
     }
+
+    @Test
+    fun aLibraryUnderTwoLicensesHasARowForEach() {
+        val json = """{"libraries":[{"uniqueId":"a:a","name":"Alpha","artifactVersion":"1","licenses":["MIT","BSD"]}],
+            "licenses":{"MIT":{"name":"MIT License","content":"text"},"BSD":{"name":"BSD License","content":"other"}}}"""
+        assertEquals("each opens its own text", 2, OpenSourceNotices.parse(json).map { it.id }.toSet().size)
+    }
 }

@@ -51,6 +51,8 @@ class DriveStepState(
     /** Requests waiting on Android, by drive: true when the app asked on its own. */
     private val pending = mutableStateMapOf<String, Boolean>().apply { putAll(pending) }
     private val askedAutomatically = askedAutomatically.toMutableSet()
+    /** The drive tapped last: only its check may open the erase sheet. Checks end with the screen, so it isn't saved. */
+    private var lastTapped: String? = null
 
     /** Whether a request for [name] is waiting on Android's answer. */
     fun isWaitingOn(name: String): Boolean = name in pending
@@ -111,20 +113,23 @@ class DriveStepState(
      */
     fun startCheck(name: String, tapped: Boolean): SizeRead {
         checks[name] = DriveCheck.Checking
+        if (tapped) lastTapped = name
         return SizeRead(selected = tapped, openSheet = tapped)
     }
 
     /**
      * A size check for [name] ended with [size]: the card shows it, and the erase sheet opens only
-     * when a tap asked for it ([openSheet]) and the size was read and fits ([sheetOpensFor]).
+     * when a tap asked for it ([openSheet]), no other drive was tapped since, and the size was read
+     * and fits ([sheetOpensFor]). A sheet already open is never changed to another drive.
      */
     fun finishCheck(name: String, size: DriveSize, openSheet: Boolean, requiredBytes: Long?) {
         checks[name] = DriveCheck.Done(size)
-        if (openSheet && sheetOpensFor(size, requiredBytes)) confirming = name
+        if (openSheet && name == lastTapped && confirming == null && sheetOpensFor(size, requiredBytes)) confirming = name
     }
 
     /** A tap asked Android for access to [name]. */
     fun askedByTap(name: String) {
+        lastTapped = name
         pending[name] = false
     }
 

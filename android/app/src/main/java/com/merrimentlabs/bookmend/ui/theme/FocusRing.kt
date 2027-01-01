@@ -1,5 +1,9 @@
 package com.merrimentlabs.bookmend.ui.theme
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -34,9 +38,8 @@ val FocusRingWidth = 3.dp
  *   would be cut off or painted over.
  */
 @Composable
-fun Modifier.focusRing(shape: Shape = RoundedCornerShape(12.dp), inside: Boolean = false): Modifier {
+fun Modifier.focusRing(shape: Shape = RoundedCornerShape(12.dp), inside: Boolean = false, color: Color = MaterialTheme.colorScheme.primary): Modifier {
     var focused by remember { mutableStateOf(false) }
-    val color = MaterialTheme.colorScheme.primary
     return this
         .onFocusChanged { focused = it.isFocused || it.hasFocus }
         .drawWithContent {
@@ -55,3 +58,13 @@ fun Modifier.focusRing(shape: Shape = RoundedCornerShape(12.dp), inside: Boolean
         }
 }
 
+/**
+ * Gives this control the keyboard focus when [now] becomes true: on Back, the row that opened the
+ * page. After a touch nothing happens, because Android lets no row take focus then.
+ */
+@Composable
+internal fun Modifier.takesFocus(now: Boolean): Modifier {
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(now) { if (now) requester.requestFocus() }
+    return focusRequester(requester)
+}

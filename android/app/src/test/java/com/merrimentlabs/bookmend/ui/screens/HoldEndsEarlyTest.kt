@@ -25,6 +25,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -157,6 +158,35 @@ class HoldEndsEarlyTest {
         compose.onNodeWithText("Holding").assertDoesNotExist()
     }
 
+    @Test
+    fun aHoldStartedRightAfterAnotherGetsNoCreditForIt() {
+        showHoldButtonAboveCancel()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText("Hold to erase").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_000)
+        compose.onNodeWithText("Holding").performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(50)
+        compose.onNodeWithText("Holding").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals("a second press of a second is not a whole hold", 0, confirmed)
+        compose.mainClock.advanceTimeBy(400)
+        assertEquals(1, confirmed)
+    }
+
+    @Test
+    fun anotherDriveUnderTheSheetStartsItsConfirmationOver() {
+        touchAdapted = true
+        drives = listOf(drive, drive.copy(id = "d", name = "Second Drive"))
+        show { DrivePicker(drives, null, "Example Laptop 14", false, confirming, false, {}, { confirmed++ }, { dismissed++ }, {}, touchAdapted = true) }
+        compose.onNodeWithText(s(R.string.drive_confirm_action)).performClick()
+        compose.onNodeWithText(s(R.string.drive_confirm_dialog_body, "Example Drive (64 GB)"), substring = true).assertExists()
+        confirming = "d"
+        compose.waitForIdle()
+        compose.onNodeWithText(s(R.string.drive_confirm_dialog_body, "Second Drive (64 GB)"), substring = true).assertDoesNotExist()
+        assertEquals(0, confirmed)
+    }
+
+    private var confirming by mutableStateOf("c")
     private val drive = DriveItem("c", "Example Drive", DriveCheck.Done(DriveSize.Known(64_000_000_000)))
     private var drives by mutableStateOf(listOf(drive))
     private var touchAdapted by mutableStateOf(false)

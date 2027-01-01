@@ -1,5 +1,8 @@
 package com.merrimentlabs.bookmend.ui.screens
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.key
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.ui.NotificationAsk
 import com.merrimentlabs.bookmend.ui.art.DriveAndAdapter
@@ -290,48 +293,51 @@ fun DrivePicker(
 
     // Never for a drive whose size wasn't read: the sheet names the drive by its size too.
     drives.firstOrNull { it.id == confirming && (it.check as? DriveCheck.Done)?.size is DriveSize.Known }?.let { drive ->
-        val size = (drive.check as DriveCheck.Done).size as DriveSize.Known
-        val name = "${drive.name} (${formatCapacity(size.bytes)})"
-        val sheet = rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            // No half-open state: the sheet opens fully or not at all.
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
-        )
-        ModalBottomSheet(onDismissRequest = onDismissConfirm, sheetState = sheet) {
-            Column(
-                Modifier.fillMaxWidth().closeOnEscape(onDismissConfirm).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Text(
-                    stringResource(R.string.drive_confirm_title, name),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { heading() }
-                )
-                val body = when {
-                    eraseOnly -> stringResource(R.string.drive_confirm_body_erase)
-                    targetName != null -> stringResource(R.string.drive_confirm_body, targetName)
-                    else -> stringResource(R.string.drive_confirm_body_file)
-                }
-                DialogText(body)
-                // Android's question comes as the write starts; this is the sentence of why, before it.
-                if (asksForNotifications && !eraseOnly) {
-                    DialogText(stringResource(R.string.drive_confirm_notifications), muted = true)
-                }
-                if (touchAdapted) {
-                    ConfirmByDialog(name, stringResource(if (eraseOnly) R.string.drive_confirm_action_erase else R.string.drive_confirm_action)) { onConfirm(drive.id) }
-                } else {
-                    HoldToConfirmButton(
-                        label = stringResource(if (eraseOnly) R.string.drive_confirm_hold_erase else R.string.drive_confirm_hold),
-                        holdingLabel = stringResource(R.string.drive_confirm_holding),
-                        onConfirm = { onConfirm(drive.id) }
+        // Another drive is another confirmation: nothing held or asked for one carries over to the next.
+        key(drive.id) {
+            val size = (drive.check as DriveCheck.Done).size as DriveSize.Known
+            val name = "${drive.name} (${formatCapacity(size.bytes)})"
+            val sheet = rememberBottomSheetState(
+                initialValue = SheetValue.Hidden,
+                // No half-open state: the sheet opens fully or not at all.
+                enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded)
+            )
+            ModalBottomSheet(onDismissRequest = onDismissConfirm, sheetState = sheet) {
+                Column(
+                    Modifier.fillMaxWidth().closeOnEscape(onDismissConfirm).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Text(
+                        stringResource(R.string.drive_confirm_title, name),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.semantics { heading() }
                     )
+                    val body = when {
+                        eraseOnly -> stringResource(R.string.drive_confirm_body_erase)
+                        targetName != null -> stringResource(R.string.drive_confirm_body, targetName)
+                        else -> stringResource(R.string.drive_confirm_body_file)
+                    }
+                    DialogText(body)
+                    // Android's question comes as the write starts; this is the sentence of why, before it.
+                    if (asksForNotifications && !eraseOnly) {
+                        DialogText(stringResource(R.string.drive_confirm_notifications), muted = true)
+                    }
+                    if (touchAdapted) {
+                        ConfirmByDialog(name, stringResource(if (eraseOnly) R.string.drive_confirm_action_erase else R.string.drive_confirm_action)) { onConfirm(drive.id) }
+                    } else {
+                        HoldToConfirmButton(
+                            label = stringResource(if (eraseOnly) R.string.drive_confirm_hold_erase else R.string.drive_confirm_hold),
+                            holdingLabel = stringResource(R.string.drive_confirm_holding),
+                            onConfirm = { onConfirm(drive.id) }
+                        )
+                    }
+                    // Cancel takes focus as the sheet opens, so Enter or Space pressed by habit erases nothing.
+                    val cancelFocus = remember { FocusRequester() }
+                    TextButton(onClick = onDismissConfirm, modifier = Modifier.fillMaxWidth().focusRequester(cancelFocus).minButtonHeight().focusRing(CircleShape)) {
+                        Text(stringResource(R.string.drive_cancel))
+                    }
+                    LaunchedEffect(Unit) { cancelFocus.requestFocus() }
                 }
-                // Cancel takes focus as the sheet opens, so Enter or Space pressed by habit erases nothing.
-                val cancelFocus = remember { FocusRequester() }
-                TextButton(onClick = onDismissConfirm, modifier = Modifier.fillMaxWidth().focusRequester(cancelFocus).minButtonHeight().focusRing(CircleShape)) {
-                    Text(stringResource(R.string.drive_cancel))
-                }
-                LaunchedEffect(Unit) { cancelFocus.requestFocus() }
             }
         }
     }

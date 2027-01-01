@@ -1,5 +1,11 @@
 package com.merrimentlabs.bookmend.ui.settings
 
+import com.merrimentlabs.bookmend.ui.theme.takesFocus
+import com.merrimentlabs.bookmend.ui.screens.OpenSourceNotices
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.LaunchedEffect
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.ui.BarMessage
 import com.merrimentlabs.bookmend.ui.ExternalLinks
@@ -51,8 +57,13 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun SettingsScreen(onLicenses: () -> Unit) {
     val context = LocalContext.current
+    // Back from the notices, the keyboard returns to their row. Asked once, as the page comes back.
+    var wentToNotices by rememberSaveable { mutableStateOf(false) }
+    val fromNotices = remember { wentToNotices }
+    LaunchedEffect(Unit) { wentToNotices = false }
     val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty() }
     val resources = LocalResources.current
+    LaunchedEffect(resources) { withContext(Dispatchers.IO) { OpenSourceNotices.all(resources) } }
     // The bottom message bar: the answer of a check for updates, or a page or an email nothing here opens, one at a time.
     var message by remember { mutableStateOf<BarMessage?>(null) }
     fun open(url: String) {
@@ -71,7 +82,10 @@ fun SettingsScreen(onLicenses: () -> Unit) {
             RowDivider()
             SettingsRow(Icons.Outlined.Shield, stringResource(R.string.about_privacy), stringResource(R.string.about_privacy_summary), RowGoes.BROWSER) { open(Links.PRIVACY) }
             RowDivider()
-            SettingsRow(Icons.Outlined.Description, stringResource(R.string.licenses_title), stringResource(R.string.about_licenses_summary), RowGoes.IN_APP, onLicenses)
+            SettingsRow(Icons.Outlined.Description, stringResource(R.string.licenses_title), stringResource(R.string.about_licenses_summary), RowGoes.IN_APP, Modifier.takesFocus(fromNotices)) {
+                wentToNotices = true
+                onLicenses()
+            }
             RowDivider()
             SettingsRow(Icons.Outlined.Gavel, stringResource(R.string.about_license), stringResource(R.string.about_license_summary), RowGoes.BROWSER) { open(Links.LICENSE) }
             RowDivider()
@@ -81,7 +95,7 @@ fun SettingsScreen(onLicenses: () -> Unit) {
             RowDivider()
             val subject = stringResource(R.string.about_header, version)
             SettingsRow(Icons.Outlined.MailOutline, stringResource(R.string.about_contact), Links.CONTACT, RowGoes.EMAIL) {
-                if (!ExternalLinks.email(context, Links.CONTACT, subject)) message = BarMessage(resources.getString(R.string.about_contact_copied))
+                if (!ExternalLinks.email(context, Links.CONTACT, subject)) message = BarMessage(resources.getString(R.string.about_contact_copied), long = true)
             }
         }
         FinePrint(stringResource(R.string.about_copyright))

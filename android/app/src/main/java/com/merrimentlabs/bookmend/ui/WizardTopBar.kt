@@ -1,5 +1,6 @@
 package com.merrimentlabs.bookmend.ui
 
+import androidx.compose.ui.unit.dp
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.ui.theme.focusRing
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
@@ -36,6 +37,9 @@ import com.merrimentlabs.bookmend.ui.screens.StepGutter
 import com.merrimentlabs.bookmend.ui.screens.stepColumn
 import kotlin.math.roundToInt
 
+/** The bar's height below the status bar; each wizard screen keeps this much room for it. */
+val WizardBarHeight = 64.dp
+
 /**
  * The bar over every screen: the step indicator or a screen's name, back (or close while a
  * drive is being written), and the tools, which are hidden while a drive is being written or
@@ -56,6 +60,7 @@ internal fun WizardTopBar(
     val busy = Route.isBusy(route)
     val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     TopAppBar(
+        expandedHeight = WizardBarHeight,
         title = {
             // Outside the wizard's steps the bar is empty: the erase screens carry their own
             // headline, and Settings and its notices page have their own bar.

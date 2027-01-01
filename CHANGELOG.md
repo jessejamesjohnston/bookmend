@@ -18,6 +18,18 @@ All notable changes to Bookmend are recorded here. The format follows
 
 ### Fixed
 
+- Holding to erase takes the whole hold with Android's animations turned off or sped up; it could count a tap. A second
+  press starts from the beginning.
+- With two drives plugged in, a size read that ends late can't change which drive is about to be erased.
+- After Android closes the app on the drive step, Bookmend finds the chosen version again, offers Try again when it
+  can't, or goes back to the models. Before, holding to erase did nothing.
+- The erase sheet and the erase screen scroll when the window is short or the text is large.
+- When a drive fails to confirm that it saved everything and gives no readable reason, Bookmend says so.
+- A choice sent from another device that couldn't load no longer takes over a later choice.
+- No page jumps up or down as Settings opens or closes.
+- A model found by its hardware ID opens once, not again after Back and a rotation.
+- Back from a notice gives the keyboard to the row that opened it.
+- The words on the hold button can be read all the way through the hold.
 - A license opens at its top, and Back returns to its row in the list. Both could land somewhere in the middle.
 
 ## [0.1.4] - 2026-12-26

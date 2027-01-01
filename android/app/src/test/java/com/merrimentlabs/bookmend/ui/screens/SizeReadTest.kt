@@ -52,6 +52,7 @@ class SizeReadTest {
         assertNull("no tap, no sheet", state.confirming)
         assertEquals(DriveCheck.Done(DriveSize.Known(64_000_000_000)), state.checks["/dev/a"])
 
+        state.startCheck("/dev/a", tapped = true)
         state.finishCheck("/dev/a", DriveSize.Known(4_000_000_000), openSheet = true, requiredBytes = 8_000_000_000)
         assertNull("too small", state.confirming)
         state.finishCheck("/dev/a", DriveSize.Unknown, openSheet = true, requiredBytes = null)

@@ -1,5 +1,7 @@
 package com.merrimentlabs.bookmend.ui
 
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.ui.screens.DriveCheck
 import com.merrimentlabs.bookmend.ui.screens.DriveItem
@@ -14,7 +16,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -46,7 +47,8 @@ class DialogTextTest {
 
     private fun style(text: String): TextStyle {
         val layouts = mutableListOf<TextLayoutResult>()
-        compose.onNodeWithText(text, useUnmergedTree = true).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        // The hold button draws its label twice, once for each color it crosses.
+        compose.onAllNodesWithText(text, useUnmergedTree = true).onFirst().performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
         return layouts.single().layoutInput.style
     }
 

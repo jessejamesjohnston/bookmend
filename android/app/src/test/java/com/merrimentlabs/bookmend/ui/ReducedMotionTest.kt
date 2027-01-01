@@ -1,5 +1,9 @@
 package com.merrimentlabs.bookmend.ui
 
+import org.junit.Assert.assertEquals
+import com.merrimentlabs.bookmend.ui.screens.HoldToConfirmButton
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performTouchInput
 import com.merrimentlabs.bookmend.ui.screens.EveryWriteReturns
 import com.merrimentlabs.bookmend.usb.fake.diskImage
 import com.merrimentlabs.bookmend.usb.ImageToWrite
@@ -102,6 +106,19 @@ class ReducedMotionTest {
         val first = frame()
         compose.mainClock.advanceTimeBy(gap)
         return first.contentEquals(frame())
+    }
+
+    @Test
+    fun theEraseHoldTakesItsWholeTimeWithAnimationsOff() {
+        animations(on = false)
+        var confirmed = 0
+        show { HoldToConfirmButton(label = "Hold", holdingLabel = "Holding", onConfirm = { confirmed++ }) }
+        compose.mainClock.advanceTimeBy(100)
+        compose.onNodeWithText("Hold").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(1_000)
+        assertEquals("a second is not a whole hold", 0, confirmed)
+        compose.mainClock.advanceTimeBy(400)
+        assertEquals(1, confirmed)
     }
 
     private val stalled = java.util.concurrent.atomic.AtomicBoolean(false)

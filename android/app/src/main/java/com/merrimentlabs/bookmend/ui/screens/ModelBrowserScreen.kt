@@ -97,16 +97,18 @@ fun ModelBrowserScreen(
     onChoose: (CatalogImage) -> Unit,
 ) {
     when (catalog) {
-        CatalogState.Loading -> LoadingState()
-        CatalogState.Unavailable -> UnavailableState(onRetry)
+        CatalogState.Loading, CatalogState.Unavailable -> CatalogWait(catalog, onRetry)
         is CatalogState.Ready -> {
             val navigator = rememberListDetailPaneScaffoldNavigator<String>()
             val scope = rememberCoroutineScope()
             val images = remember(catalog, family) { catalog.images.filter { it.family == family } }
 
+            // Once: after Back to the list, a rotation or a visit to Settings must not open it again.
+            var opened by rememberSaveable(initialQuery) { mutableStateOf(false) }
             LaunchedEffect(initialQuery, images) {
                 val exact = images.firstOrNull { it.name.equals(initialQuery, ignoreCase = true) }
-                if (exact != null && navigator.currentDestination?.contentKey == null) {
+                if (!opened && exact != null && navigator.currentDestination?.contentKey == null) {
+                    opened = true
                     navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, exact.name)
                 }
             }
@@ -147,6 +149,12 @@ fun ModelBrowserScreen(
             )
         }
     }
+}
+
+/** While the catalog loads, and when it can't be reached, with a way to try again. */
+@Composable
+internal fun CatalogWait(catalog: CatalogState, onRetry: () -> Unit) {
+    if (catalog == CatalogState.Unavailable) UnavailableState(onRetry) else LoadingState()
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -260,17 +268,16 @@ private fun ModelList(
 @Composable
 private fun ModelDetail(images: List<CatalogImage>, selected: CatalogImage?, onChoose: (CatalogImage) -> Unit) {
     val first = images.firstOrNull() ?: return
-    var choice by rememberSaveable(first.name) {
-        // The saved choice, else the first version that can be checked (never a preselected dead end).
-        mutableStateOf(images.firstOrNull { it.key == selected?.key }?.key ?: (images.firstOrNull { it.canBeChecked } ?: first).key)
-    }
-    // A version Google published no checksum for can't be proven, so it can't be chosen.
-    val chosen = images.firstOrNull { it.key == choice }
+    var choice by rememberSaveable(first.name) { mutableStateOf(selected?.key) }
+    // The choice, else the first version that can be checked (never a preselected dead end). Looked
+    // up each time: a choice Android restores may be gone from the catalog Google publishes now.
+    val chosen = images.firstOrNull { it.key == choice } ?: images.firstOrNull { it.canBeChecked } ?: first
     StepLayout(
         actions = {
             Button(
-                onClick = { chosen?.takeIf { it.canBeChecked }?.let(onChoose) },
-                enabled = chosen?.canBeChecked == true,
+                // A version Google published no checksum for can't be proven, so it can't be chosen.
+                onClick = { if (chosen.canBeChecked) onChoose(chosen) },
+                enabled = chosen.canBeChecked,
                 modifier = Modifier.fillMaxWidth().height(56.dp).focusRing(CircleShape)
             ) {
                 Text(stringResource(R.string.models_select_version), style = MaterialTheme.typography.titleMedium.opticalLabel())
@@ -298,9 +305,9 @@ private fun ModelDetail(images: List<CatalogImage>, selected: CatalogImage?, onC
             ChannelOption(
                 image = image,
                 recommended = index == 0 && image.channel == "STABLE" && image.canBeChecked,
-                isSelected = image.key == choice,
+                isSelected = image.key == chosen.key,
                 onSelect = { choice = image.key },
-                modifier = if (image.key == choice) Modifier.focusRequester(chosenOption) else Modifier
+                modifier = if (image.key == chosen.key) Modifier.focusRequester(chosenOption) else Modifier
             )
         }
     }

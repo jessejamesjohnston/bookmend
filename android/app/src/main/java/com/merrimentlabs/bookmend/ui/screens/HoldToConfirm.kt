@@ -1,5 +1,12 @@
 package com.merrimentlabs.bookmend.ui.screens
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
+import kotlinx.coroutines.delay
 import android.view.ViewTreeObserver
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -10,7 +17,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
@@ -77,18 +83,22 @@ fun HoldToConfirmButton(
         if (holding.job?.isActive == true || holding.confirmed) return
         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
         holding.job = scope.launch {
-            progress.animateTo(1f, tween((holdMillis * (1f - progress.value)).toInt(), easing = LinearEasing))
+            // Every hold starts from empty: one that was let go counts for nothing.
+            launch(RealTime) {
+                progress.snapTo(0f)
+                progress.animateTo(1f, tween(holdMillis, easing = LinearEasing))
+            }
+            // The time held is what confirms, never the fill: an animation can be cut short.
+            delay(holdMillis.toLong())
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             confirmOnce()
         }
     }
 
     fun endHold() {
-        if (progress.value < 1f) {
-            holding.job?.cancel()
-            scope.launch { progress.animateTo(0f, tween(250)) }
-        }
+        holding.job?.cancel()
         holding.job = null
+        if (!holding.confirmed) scope.launch { progress.animateTo(0f, tween(250)) }
     }
 
     // The window no longer in front ends a hold as well, told here as it happens: Android may
@@ -130,15 +140,28 @@ fun HoldToConfirmButton(
             },
         contentAlignment = Alignment.CenterStart
     ) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(progress.value).background(fill))
-        Text(
-            if (progress.value > 0f) holdingLabel else label,
-            // The button style, as Cancel below it has.
-            style = MaterialTheme.typography.labelLarge,
-            color = if (progress.value > 0.5f) MaterialTheme.colorScheme.onError else MaterialTheme.colorScheme.onErrorContainer,
-            modifier = Modifier.align(Alignment.Center)
-        )
+        val held by remember { derivedStateOf { progress.value > 0f } }
+        val words = if (held) holdingLabel else label
+        // The button style, as Cancel below it has.
+        val style = MaterialTheme.typography.labelLarge
+        Text(words, style = style, color = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.align(Alignment.Center))
+        // The fill carries its own copy of the label, so each letter is in the color that reads on what is behind it.
+        Box(
+            Modifier
+                .matchParentSize()
+                .drawWithContent { clipRect(right = size.width * progress.value) { this@drawWithContent.drawContent() } }
+                .background(fill)
+                .clearAndSetSemantics { },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(words, style = style, color = MaterialTheme.colorScheme.onError)
+        }
     }
+}
+
+/** The fill shows time passing, so it runs in real time whatever speed the phone's animations are set to, or with them off. */
+private object RealTime : MotionDurationScale {
+    override val scaleFactor = 1f
 }
 
 private class HoldState {

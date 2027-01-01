@@ -1,5 +1,13 @@
 package com.merrimentlabs.bookmend.ui
 
+import com.merrimentlabs.bookmend.ui.screens.CatalogWait
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Composable
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NamedNavArgument
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.data.DeviceFamily
 import com.merrimentlabs.bookmend.ui.screens.DriveScreen
@@ -37,7 +45,7 @@ internal fun NavGraphBuilder.wizardScreens(
     onHome: () -> Unit,
     flasher: ((Application) -> UsbFlasher)?,
 ) {
-    composable(Route.Welcome.pattern) {
+    wizardScreen(Route.Welcome.pattern) {
         val fileCheck by wizard.fileCheck.collectAsStateWithLifecycle()
         val fileNote = when (val check = fileCheck) {
             FileCheck.Checking -> R.string.welcome_checking_file
@@ -50,7 +58,7 @@ internal fun NavGraphBuilder.wizardScreens(
             fileNote = fileNote?.let { stringResource(it) }
         )
     }
-    composable(Route.Family.pattern) {
+    wizardScreen(Route.Family.pattern) {
         val family by wizard.family.collectAsStateWithLifecycle()
         FamilyScreen(
             selected = family,
@@ -62,7 +70,7 @@ internal fun NavGraphBuilder.wizardScreens(
             }
         )
     }
-    composable(Route.Identify.pattern) {
+    wizardScreen(Route.Identify.pattern) {
         val catalog by wizard.catalog.collectAsStateWithLifecycle()
         IdentifyScreen(
             catalog = catalog,
@@ -72,7 +80,7 @@ internal fun NavGraphBuilder.wizardScreens(
             onBrowse = { navController.navigate(Route.Models.withQuery()) }
         )
     }
-    composable(
+    wizardScreen(
         Route.Models.pattern,
         arguments = listOf(navArgument(Route.ARG_QUERY) { type = NavType.StringType; nullable = true })
     ) { backStack ->
@@ -96,6 +104,10 @@ internal fun NavGraphBuilder.wizardScreens(
     composable(Route.Settings.pattern) { SettingsScreen(onLicenses = { navController.navigate(Route.Licenses.pattern) }) }
 }
 
+/** A screen under the wizard's bar. It keeps the bar's room for itself, so it stays put while the bar comes or goes. */
+private fun NavGraphBuilder.wizardScreen(pattern: String, arguments: List<NamedNavArgument> = emptyList(), content: @Composable (NavBackStackEntry) -> Unit) =
+    composable(pattern, arguments) { entry -> Box(Modifier.padding(top = WizardBarHeight)) { content(entry) } }
+
 /** The drive steps for writing and for erasing, and the screens that do the work. */
 private fun NavGraphBuilder.driveScreens(
     wizard: WizardViewModel,
@@ -103,20 +115,31 @@ private fun NavGraphBuilder.driveScreens(
     onHome: () -> Unit,
     flasher: ((Application) -> UsbFlasher)?,
 ) {
-    composable(Route.Drive.pattern) {
+    wizardScreen(Route.Drive.pattern) {
         val image by wizard.image.collectAsStateWithLifecycle()
+        val file by wizard.localImage.collectAsStateWithLifecycle()
+        if (image == null && file == null) {
+            // Android rebuilt this screen: the chosen version is found again once the catalog loads.
+            val catalog by wizard.catalog.collectAsStateWithLifecycle()
+            CatalogWait(catalog, wizard::retryCatalog)
+            // Google no longer lists it: back to the models, to choose another.
+            LaunchedEffect(catalog) {
+                if (catalog is CatalogState.Ready && navController.currentDestination?.route == Route.Drive.pattern) {
+                    navController.popBackStack(Route.Models.pattern, inclusive = false)
+                }
+            }
+            return@wizardScreen
+        }
         DriveScreen(
             requiredBytes = image?.imageBytes,
             targetName = image?.name,
             eraseOnly = false,
             onConfirmed = { grant ->
-                // A restored catalog choice is found again once the catalog loads;
-                // until then there is nothing to write, and the hold does nothing.
                 if (wizard.confirmWrite(grant)) navController.navigate(Route.Flash.pattern)
             }
         )
     }
-    composable(Route.EraseDrive.pattern) {
+    wizardScreen(Route.EraseDrive.pattern) {
         DriveScreen(
             requiredBytes = null,
             targetName = null,
@@ -129,7 +152,7 @@ private fun NavGraphBuilder.driveScreens(
     }
     // The write and erase screens take the hold's grant themselves, once. Rebuilt by
     // Android after the app was closed, they find none and ask for the drive again.
-    composable(Route.Flash.pattern) {
+    wizardScreen(Route.Flash.pattern) {
         FlashScreen(
             takeRequest = wizard::takeFlashRequest,
             onFinish = onHome,
@@ -139,7 +162,7 @@ private fun NavGraphBuilder.driveScreens(
             flasher = flasher
         )
     }
-    composable(Route.EraseFlash.pattern) {
+    wizardScreen(Route.EraseFlash.pattern) {
         EraseScreen(
             takeGrant = wizard::takeEraseGrant,
             onFinish = onHome,

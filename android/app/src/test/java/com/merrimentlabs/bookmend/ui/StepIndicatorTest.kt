@@ -44,9 +44,10 @@ class StepIndicatorTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
 
     private lateinit var nav: NavHostController
+    private lateinit var wizard: WizardViewModel
 
     private fun openFamilyStep() {
-        val wizard = WizardViewModel(SavedStateHandle(), RecoveryRepository(CatalogFetcher { throw IOException("offline") }, Dispatchers.Unconfined))
+        wizard = WizardViewModel(SavedStateHandle(), RecoveryRepository(CatalogFetcher { throw IOException("offline") }, Dispatchers.Unconfined))
         compose.setContent { BookmendTheme { Surface { nav = rememberNavController(); RecoveryApp(wizard = wizard, navController = nav) } } }
         compose.onNode(hasText(context.getString(R.string.welcome_start)) and hasClickAction()).performClick()
         compose.waitForIdle()
@@ -69,7 +70,7 @@ class StepIndicatorTest {
     /** The drive step has no actions and the usual 600dp column; no drive is plugged in, and none is held. */
     private fun startsWithTheDriveStep() {
         openFamilyStep()
-        compose.runOnIdle { nav.navigate(Route.Drive.pattern) }
+        compose.runOnIdle { wizard.chooseLocalImage("content://files/image.bin"); nav.navigate(Route.Drive.pattern) }
         compose.waitForIdle()
         val steps = compose.onNode(hasContentDescription("Step 2 of 3: Drive")).box()
         val title = compose.onNode(hasText(context.getString(R.string.drive_title))).box()

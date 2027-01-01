@@ -1,5 +1,6 @@
 package com.merrimentlabs.bookmend.ui.screens
 
+import com.merrimentlabs.bookmend.ui.theme.takesFocus
 import com.merrimentlabs.bookmend.R
 import com.merrimentlabs.bookmend.ui.rememberPageMotion
 import androidx.compose.animation.AnimatedContent
@@ -51,10 +52,12 @@ internal fun reflow(text: String): String =
 @Composable
 fun LicensesScreen() {
     val resources = LocalResources.current
-    val notices = remember(resources) { OpenSourceNotices.load(resources) }
+    val notices = remember(resources) { OpenSourceNotices.all(resources) }
     var reading by rememberSaveable { mutableStateOf<String?>(null) }
     val open = notices.firstOrNull { it.id == reading }
-    BackHandler(enabled = open != null) { reading = null }
+    // The row a notice was opened from: on Back the keyboard returns to it.
+    var returnTo by remember { mutableStateOf<String?>(null) }
+    BackHandler(enabled = open != null) { returnTo = reading; reading = null }
     // The list keeps its place while a notice is read; each notice opens at its top.
     val listPlace = rememberScrollState()
     val motion = rememberPageMotion()
@@ -66,7 +69,7 @@ fun LicensesScreen() {
         },
         contentKey = { it?.id },
     ) { shown ->
-        if (shown == null) NoticeList(notices, listPlace, onOpen = { reading = it }) else NoticePage(shown)
+        if (shown == null) NoticeList(notices, listPlace, returnTo, onOpen = { reading = it }) else NoticePage(shown)
     }
 }
 
@@ -75,18 +78,19 @@ fun LicensesScreen() {
 private fun NoticePage(open: Notice) {
     SettingsFrame(stringResource(R.string.licenses_title)) {
         Text(open.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 20.dp, bottom = 8.dp).semantics { heading() })
+        val text = remember(open) { reflow(open.page) }
         SelectionContainer {
-            Text(reflow(open.page), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 4.dp))
+            Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(horizontal = 4.dp))
         }
     }
 }
 
 @Composable
-private fun NoticeList(notices: List<Notice>, place: ScrollState, onOpen: (String) -> Unit) {
+private fun NoticeList(notices: List<Notice>, place: ScrollState, returnTo: String?, onOpen: (String) -> Unit) {
     SettingsFrame(stringResource(R.string.licenses_title), scroll = place) {
         val (own, components) = notices.partition { it.id == OpenSourceNotices.OWN }
         RowsCard {
-            own.forEach { SettingsRow(null, it.name, it.summary, RowGoes.IN_APP) { onOpen(it.id) } }
+            own.forEach { SettingsRow(null, it.name, it.summary, RowGoes.IN_APP, Modifier.takesFocus(returnTo == it.id)) { onOpen(it.id) } }
         }
         Text(
             stringResource(R.string.licenses_intro),
@@ -97,7 +101,7 @@ private fun NoticeList(notices: List<Notice>, place: ScrollState, onOpen: (Strin
         RowsCard {
             components.forEachIndexed { i, notice ->
                 if (i > 0) RowDivider()
-                SettingsRow(null, notice.name, notice.summary, RowGoes.IN_APP) { onOpen(notice.id) }
+                SettingsRow(null, notice.name, notice.summary, RowGoes.IN_APP, Modifier.takesFocus(returnTo == notice.id)) { onOpen(notice.id) }
             }
         }
         FinePrint(stringResource(R.string.licenses_footer))

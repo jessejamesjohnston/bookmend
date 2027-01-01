@@ -25,6 +25,11 @@ data class Notice(val id: String, val name: String, val holder: String, val lice
  */
 object OpenSourceNotices {
 
+    @Volatile private var read: List<Notice>? = null
+
+    /** The notices, read from the app's files once. Settings calls this off the main thread as it opens, so the page finds them ready. */
+    fun all(resources: Resources): List<Notice> = read ?: synchronized(this) { read ?: load(resources).also { read = it } }
+
     /** Bookmend first, then everything else by name. */
     fun load(resources: Resources): List<Notice> {
         val raw = { id: Int -> resources.openRawResource(id).bufferedReader().use { it.readText() } }
@@ -53,9 +58,11 @@ object OpenSourceNotices {
             val version = library.optString("artifactVersion")
             val ids = library.optJSONArray("licenses")
             (0 until (ids?.length() ?: 0)).mapNotNull { j ->
-                val license = licenses.optJSONObject(ids!!.getString(j)) ?: return@mapNotNull null
+                val licenseId = ids!!.getString(j)
+                val license = licenses.optJSONObject(licenseId) ?: return@mapNotNull null
                 Notice(
-                    id = id,
+                    // A library under two licenses has a row for each, and each opens its own text.
+                    id = if (ids.length() == 1) id else "$id $licenseId",
                     name = library.optString("name").ifBlank { id },
                     holder = holder,
                     license = license.optString("name"),

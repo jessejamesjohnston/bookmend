@@ -190,4 +190,30 @@ class WizardViewModelTest {
         vm.restoreHandoff("CHROMEBOOK", null)
         assertEquals(Route.Models.withQuery(), vm.handoffRoute.value)
     }
+
+    @Test
+    fun aHandoffThatFailedToLoadNeverRedirectsALaterChoice() {
+        for (start in listOf<WizardViewModel.() -> Unit>({ chooseFamily(DeviceFamily.CHROMEBOOK) }, { reset(); retryCatalog() })) {
+            val served = bodies.toMap()
+            bodies.clear()
+            val vm = vm()
+            vm.restoreHandoff("GOOGLEBOOK", null)
+            assertEquals(CatalogState.Unavailable, vm.catalog.value)
+            bodies += served
+            vm.start()
+            assertTrue(vm.catalog.value is CatalogState.Ready)
+            assertNull(vm.handoffRoute.value)
+        }
+    }
+
+    @Test
+    fun aHandoffThatLoadsOnTryAgainStillOpensItsModel() {
+        val served = bodies.toMap()
+        bodies.clear()
+        val vm = vm()
+        vm.restoreHandoff("GOOGLEBOOK", null)
+        bodies += served
+        vm.retryCatalog()
+        assertEquals(Route.Models.withQuery(), vm.handoffRoute.value)
+    }
 }
