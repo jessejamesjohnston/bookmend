@@ -21,8 +21,8 @@ All notable changes to Bookmend are recorded here. The format follows
   it couldn't open.
 - In the dark theme, cards stand out more from the page.
 - Outlined buttons, and the cards you choose a device, a version or a drive from, have an edge you can see.
-- The back arrow stays in one place on every page, Settings included, and one page follows another with a shorter,
-  calmer slide. Nothing slides when Android's animations are off.
+- The back arrow stays in one place on every page, Settings included, and one page follows another with a shorter
+  slide. Nothing slides when Android's animations are off.
 
 ### Fixed
 
